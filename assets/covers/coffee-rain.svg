@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1421"/><stop offset=".55" stop-color="#5a2740"/><stop offset="1" stop-color="#8a3f52"/></linearGradient>
+<linearGradient id="window" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf9e"/><stop offset=".55" stop-color="#e58a7a"/><stop offset="1" stop-color="#7d3550"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0c15" stop-opacity="0"/><stop offset="1" stop-color="#1c0c15" stop-opacity=".86"/></linearGradient>
+<linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d2bc"/><stop offset="1" stop-color="#c08f72"/></linearGradient>
+<linearGradient id="cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ef"/><stop offset="1" stop-color="#e4c2ab"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#bg)"/>
+
+<!-- arched café window -->
+<rect x="70" y="56" width="460" height="520" rx="230" fill="url(#window)"/>
+<rect x="70" y="56" width="460" height="520" rx="230" fill="none" stroke="#2b1421" stroke-width="18" opacity=".65"/>
+<g filter="url(#blur)" opacity=".8"><circle cx="180" cy="230" r="46" fill="#ffe3b3"/><circle cx="330" cy="180" r="30" fill="#ffd0a0"/><circle cx="430" cy="300" r="54" fill="#ffc0a0"/><circle cx="250" cy="380" r="36" fill="#ffe9c4"/><circle cx="130" cy="430" r="30" fill="#ffd6b0"/></g>
+
+<!-- raindrops on glass -->
+<g stroke="#fff3e6" stroke-width="2.5" opacity=".5" fill="none"><path d="M140 160 v34 M200 250 v46 M300 120 v30 M360 300 v52 M420 200 v40 M470 340 v36 M160 360 v30 M260 300 v38 M390 420 v44 M120 300 v28 M320 460 v40"/></g>
+<g fill="#fff3e6" opacity=".55"><circle cx="140" cy="200" r="4"/><circle cx="200" cy="302" r="4.5"/><circle cx="360" cy="358" r="4.5"/><circle cx="420" cy="246" r="4"/><circle cx="260" cy="344" r="4"/><circle cx="390" cy="470" r="4.5"/><circle cx="470" cy="382" r="4"/></g>
+
+<!-- window mullions + sill -->
+<path d="M300 56 V576 M70 318 H530" stroke="#3a1a2b" stroke-width="10" opacity=".55"/>
+<rect x="40" y="566" width="520" height="26" rx="8" fill="#3a1a2b"/>
+<rect x="0" y="600" width="600" height="50" fill="#3a1a2b" opacity=".55"/>
+
+<!-- table top -->
+<rect x="0" y="650" width="600" height="250" fill="url(#table)"/>
+<rect x="0" y="650" width="600" height="3" fill="#fff" opacity=".4"/>
+
+<!-- open book -->
+<g transform="rotate(-5 190 720)">
+<rect x="80" y="686" width="220" height="150" rx="8" fill="#3b1f2b"/>
+<rect x="90" y="680" width="210" height="146" rx="8" fill="#fff6ec"/>
+<path d="M195 684 V822" stroke="#d9bfa8" stroke-width="4"/>
+<g stroke="#c9a58f" stroke-width="4" opacity=".8"><path d="M110 712 h64 M110 734 h64 M110 756 h50 M216 712 h62 M216 734 h62 M216 756 h44"/></g>
+<path d="M150 676 v-30 l14 10 l14 -10 v30" fill="#c0392b"/>
+</g>
+
+<!-- cup + saucer -->
+<ellipse cx="420" cy="800" rx="104" ry="22" fill="#e9d2bf"/>
+<ellipse cx="420" cy="795" rx="104" ry="22" fill="#fff7ef"/>
+<path d="M486 722 c34 0 34 44 0 44" fill="none" stroke="#fff7ef" stroke-width="12"/>
+<path d="M350 700 h140 l-14 84 a26 26 0 0 1 -26 22 h-60 a26 26 0 0 1 -26 -22z" fill="url(#cup)"/>
+<ellipse cx="420" cy="700" rx="70" ry="12" fill="#b9774f"/>
+<ellipse cx="420" cy="698" rx="56" ry="8" fill="#e8c4a2" opacity=".7"/>
+
+<!-- steam -->
+<g fill="none" stroke="#fff3e6" stroke-width="6" stroke-linecap="round" opacity=".75">
+<path d="M392 672 C 374 630, 414 606, 394 566 S 400 500, 392 474"/>
+<path d="M428 674 C 410 636, 450 612, 430 574 S 436 512, 428 488"/>
+<path d="M460 672 C 442 632, 482 608, 462 570 S 468 510, 460 486"/>
+</g>
+
+<!-- warm hanging lamp -->
+<circle cx="110" cy="90" r="150" fill="#ffd9a0" opacity=".18" filter="url(#blur)"/>
+<path d="M110 0 V70" stroke="#2b1421" stroke-width="4"/>
+<path d="M74 104 h72 l-16 -32 h-40z" fill="#2b1421"/>
+<circle cx="110" cy="108" r="11" fill="#ffe9c0"/>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

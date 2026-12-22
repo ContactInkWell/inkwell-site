@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8874a"/><stop offset=".45" stop-color="#ffc56e"/><stop offset=".8" stop-color="#ffe7b0"/><stop offset="1" stop-color="#fff3d6"/></linearGradient>
+<radialGradient id="sunGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8dc" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe08a" stop-opacity=".5"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+<linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset=".35" stop-color="#8fbf9e"/><stop offset="1" stop-color="#1f5b52"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2420" stop-opacity="0"/><stop offset="1" stop-color="#0d2420" stop-opacity=".86"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#sky)"/>
+
+<!-- clouds -->
+<g fill="#fff1d6" opacity=".7"><ellipse cx="110" cy="150" rx="90" ry="20"/><ellipse cx="160" cy="134" rx="56" ry="16"/><ellipse cx="480" cy="210" rx="100" ry="20"/><ellipse cx="430" cy="194" rx="52" ry="15"/><ellipse cx="260" cy="90" rx="70" ry="14"/></g>
+
+<!-- rising sun -->
+<circle cx="300" cy="380" r="230" fill="url(#sunGlow)"/>
+<circle cx="300" cy="380" r="108" fill="#fff6d8"/>
+<g stroke="#fff3d0" stroke-width="4" opacity=".35"><path d="M300 226 V186 M300 534 V574 M146 380 H106 M454 380 H494 M190 270 L162 242 M410 270 L438 242 M190 490 L162 518 M410 490 L438 518"/></g>
+
+<!-- hills -->
+<path d="M0 470 C 90 420, 180 450, 260 470 S 430 430, 600 466 V520 H0Z" fill="#6a9c86" opacity=".85"/>
+<path d="M0 486 C 120 452, 220 486, 320 490 S 500 456, 600 490 V530 H0Z" fill="#3f7f70"/>
+
+<!-- water tower silhouette -->
+<g fill="#245048" opacity=".9">
+<path d="M74 500 V392 M118 500 V392 M70 448 H122 M70 476 H122"/>
+<rect x="58" y="336" width="76" height="58" rx="8"/>
+<path d="M52 336 L96 298 L140 336 Z"/>
+</g>
+
+<!-- town silhouette -->
+<g fill="#245048" opacity=".8">
+<rect x="440" y="452" width="44" height="34"/><path d="M436 452 L462 430 L488 452Z"/>
+<rect x="494" y="462" width="36" height="26"/><path d="M490 462 L512 444 L534 462Z"/>
+<rect x="536" y="450" width="28" height="38"/><path d="M532 450 L550 434 L568 450Z"/>
+</g>
+
+<!-- lake -->
+<rect x="0" y="512" width="600" height="390" fill="url(#lake)"/>
+<g filter="url(#blur)" opacity=".7"><rect x="258" y="520" width="84" height="190" rx="40" fill="#fff0b8"/></g>
+<g stroke="#ffe7b0" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M140 580 h70 M360 570 h90 M90 620 h60 M400 632 h80 M180 660 h90 M330 690 h110 M120 720 h80 M380 740 h70"/></g>
+<g stroke="#0f3a34" stroke-width="4" stroke-linecap="round" opacity=".45"><path d="M60 690 h70 M420 668 h80 M230 720 h90 M90 760 h90 M430 778 h90"/></g>
+
+<!-- dock -->
+<g fill="#3a2a1e">
+<rect x="238" y="628" width="128" height="14" rx="4"/>
+<rect x="246" y="652" width="116" height="14" rx="4"/>
+<rect x="254" y="676" width="104" height="14" rx="4"/>
+<rect x="262" y="700" width="92" height="14" rx="4"/>
+<rect x="240" y="628" width="12" height="150"/><rect x="352" y="628" width="12" height="150"/>
+</g>
+<g fill="#5a4430" opacity=".6"><rect x="238" y="628" width="128" height="4"/><rect x="246" y="652" width="116" height="4"/><rect x="254" y="676" width="104" height="4"/></g>
+
+<!-- three friends on the dock -->
+<g fill="#16261f">
+<circle cx="272" cy="588" r="14"/><path d="M254 628 C 254 606, 290 606, 290 628 Z"/>
+<circle cx="304" cy="578" r="15"/><path d="M284 628 C 284 598, 326 598, 326 628 Z"/>
+<circle cx="338" cy="586" r="14"/><path d="M320 628 C 320 604, 358 604, 358 628 Z"/>
+<path d="M344 612 C 366 600, 388 600, 410 622" fill="none" stroke="#16261f" stroke-width="7" stroke-linecap="round"/>
+</g>
+
+<!-- foreground shore -->
+<path d="M0 900 V796 C 80 770, 190 790, 300 800 C 420 810, 500 782, 600 800 V900 Z" fill="#173f3a"/>
+<g fill="#245048"><path d="M70 800 l14 -44 l14 44z"/><path d="M100 804 l12 -36 l12 36z"/><path d="M486 800 l14 -46 l14 46z"/><path d="M518 804 l11 -34 l11 34z"/></g>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

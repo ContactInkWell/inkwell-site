@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1f"/><stop offset=".55" stop-color="#141f5c"/><stop offset="1" stop-color="#2b3a8c"/></linearGradient>
+<radialGradient id="mw" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9fb8ff" stop-opacity=".6"/><stop offset=".5" stop-color="#5a6fe0" stop-opacity=".24"/><stop offset="1" stop-color="#5a6fe0" stop-opacity="0"/></radialGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131a44"/><stop offset="1" stop-color="#050818"/></linearGradient>
+<linearGradient id="dish" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbe6fb"/><stop offset="1" stop-color="#5d6d9c"/></linearGradient>
+<radialGradient id="starGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9ecff" stop-opacity=".9"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030616" stop-opacity="0"/><stop offset="1" stop-color="#030616" stop-opacity=".85"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#sky)"/>
+
+<!-- milky way band -->
+<g filter="url(#blur)" opacity=".9"><ellipse cx="300" cy="250" rx="420" ry="130" fill="url(#mw)" transform="rotate(-28 300 250)"/></g>
+
+<!-- stars -->
+<g fill="#eef2ff"><circle cx="40" cy="60" r="2"/><circle cx="110" cy="140" r="1.4"/><circle cx="190" cy="70" r="2.2"/><circle cx="270" cy="130" r="1.5"/><circle cx="350" cy="50" r="2"/><circle cx="430" cy="120" r="1.6"/><circle cx="520" cy="60" r="2.4"/><circle cx="560" cy="190" r="1.5"/><circle cx="70" cy="250" r="1.8"/><circle cx="160" cy="300" r="1.3"/><circle cx="470" cy="270" r="1.8"/><circle cx="540" cy="350" r="1.4"/><circle cx="90" cy="380" r="1.5"/><circle cx="250" cy="40" r="1.2"/><circle cx="20" cy="170" r="1.4"/><circle cx="580" cy="130" r="1.3"/><circle cx="400" cy="330" r="1.2"/><circle cx="320" cy="210" r="1.4"/><circle cx="210" cy="200" r="1.2"/><circle cx="490" cy="400" r="1.3"/></g>
+
+<!-- source star + signal rings -->
+<circle cx="120" cy="150" r="110" fill="url(#starGlow)"/>
+<g transform="translate(120 150)" fill="none" stroke="#8fd3ff">
+<circle r="240" stroke-width="2.5" opacity=".22"/><circle r="160" stroke-width="2" opacity=".32"/><circle r="86" stroke-width="2" opacity=".5"/>
+<circle r="10" fill="#d9f1ff"/>
+</g>
+<g stroke="#8fd3ff" stroke-width="1.2" opacity=".4"><path d="M120 150 L270 130 L350 50 M430 120 L520 60"/></g>
+
+<!-- desert ridge -->
+<path d="M0 700 C 120 660, 200 690, 300 680 S 480 640, 600 690 V900 H0Z" fill="url(#ground)"/>
+
+<!-- radio dish -->
+<g transform="translate(340 560)">
+<path d="M-150 60 A 160 160 0 0 1 150 60 Z" fill="url(#dish)"/>
+<g stroke="#32406e" stroke-width="3" opacity=".55" fill="none"><path d="M0 60 L-120 42 M0 60 L-80 -34 M0 60 L0 -52 M0 60 L80 -34 M0 60 L120 42"/></g>
+<path d="M0 -50 V-120" stroke="#c7d6f2" stroke-width="6"/><circle cx="0" cy="-124" r="9" fill="#8fd3ff"/>
+<path d="M-30 60 L-70 190 M30 60 L70 190 M0 60 V190" stroke="#3b4a7a" stroke-width="10"/>
+<path d="M-90 190 H90" stroke="#3b4a7a" stroke-width="12" stroke-linecap="round"/>
+</g>
+
+<!-- observer silhouette -->
+<circle cx="196" cy="740" r="11" fill="#050818"/><path d="M184 758 h24 l6 60 h-36z" fill="#050818"/>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

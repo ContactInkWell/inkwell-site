@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c1e14"/><stop offset=".55" stop-color="#5a3a24"/><stop offset="1" stop-color="#3a2418"/></linearGradient>
+<linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".6" stop-color="#ffc57a"/><stop offset="1" stop-color="#e88a4a"/></linearGradient>
+<linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></linearGradient>
+<linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8663c"/><stop offset="1" stop-color="#5a3320"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c110a" stop-opacity="0"/><stop offset="1" stop-color="#1c110a" stop-opacity=".86"/></linearGradient>
+<pattern id="bk" width="64" height="110" patternUnits="userSpaceOnUse">
+<rect x="2" y="16" width="11" height="94" fill="#7a4a2c"/><rect x="15" y="28" width="9" height="82" fill="#e0b56a"/><rect x="26" y="8" width="13" height="102" fill="#5a7a6a"/><rect x="41" y="22" width="9" height="88" fill="#8f3b3b"/><rect x="52" y="34" width="10" height="76" fill="#c98a4c"/>
+</pattern>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#wall)"/>
+
+<!-- bookshelves between the arches -->
+<rect x="0" y="70" width="40" height="560" fill="#24160e"/>
+<rect x="204" y="70" width="26" height="560" fill="#24160e"/>
+<rect x="370" y="70" width="26" height="560" fill="#24160e"/>
+<rect x="560" y="70" width="40" height="560" fill="#24160e"/>
+
+<!-- three arched windows -->
+<g>
+<path d="M44 560 V236 a74 74 0 0 1 148 0 V560 Z" fill="url(#win)"/>
+<path d="M44 560 V236 a74 74 0 0 1 148 0 V560 Z" fill="none" stroke="#24160e" stroke-width="12"/>
+<path d="M118 160 V560 M48 340 H188" stroke="#24160e" stroke-width="7" opacity=".75"/>
+<path d="M240 560 V226 a70 70 0 0 1 140 0 V560 Z" fill="url(#win)"/>
+<path d="M240 560 V226 a70 70 0 0 1 140 0 V560 Z" fill="none" stroke="#24160e" stroke-width="12"/>
+<path d="M310 154 V560 M244 330 H376" stroke="#24160e" stroke-width="7" opacity=".75"/>
+<path d="M406 560 V236 a74 74 0 0 1 148 0 V560 Z" fill="url(#win)"/>
+<path d="M406 560 V236 a74 74 0 0 1 148 0 V560 Z" fill="none" stroke="#24160e" stroke-width="12"/>
+<path d="M480 160 V560 M410 340 H550" stroke="#24160e" stroke-width="7" opacity=".75"/>
+</g>
+<!-- autumn leaves outside -->
+<g fill="#c9652c" opacity=".7"><circle cx="86" cy="300" r="6"/><circle cx="160" cy="250" r="5"/><circle cx="130" cy="380" r="4"/><circle cx="276" cy="280" r="6"/><circle cx="340" cy="220" r="5"/><circle cx="446" cy="300" r="6"/><circle cx="510" cy="260" r="5"/><circle cx="474" cy="392" r="4"/><circle cx="528" cy="360" r="4"/></g>
+
+<!-- light rays -->
+<path d="M60 170 H540 L600 700 H0 Z" fill="url(#ray)" opacity=".5"/>
+
+<!-- floor -->
+<rect x="0" y="640" width="600" height="260" fill="#1e120b"/>
+
+<!-- long reading table -->
+<path d="M40 640 H560 L600 760 H0 Z" fill="url(#table)"/>
+<rect x="0" y="760" width="600" height="16" fill="#3a2214"/>
+<g fill="#2c1a0f"><rect x="60" y="776" width="18" height="100"/><rect x="522" y="776" width="18" height="100"/><rect x="290" y="776" width="20" height="100"/></g>
+<path d="M40 640 H560" stroke="#ffd9a0" stroke-width="3" opacity=".4"/>
+
+<!-- two readers at opposite ends -->
+<g fill="#1c100a">
+<!-- left reader -->
+<circle cx="128" cy="560" r="24"/>
+<path d="M84 660 C 86 606, 104 588, 128 588 C 152 588, 170 606, 172 660 Z"/>
+<path d="M152 610 C 170 620, 178 636, 180 652" fill="none" stroke="#1c100a" stroke-width="14" stroke-linecap="round"/>
+<!-- right reader -->
+<circle cx="472" cy="560" r="24"/>
+<path d="M428 660 C 430 606, 448 588, 472 588 C 496 588, 514 606, 516 660 Z"/>
+<path d="M448 610 C 430 620, 422 636, 420 652" fill="none" stroke="#1c100a" stroke-width="14" stroke-linecap="round"/>
+</g>
+<!-- hair highlights -->
+<path d="M108 548 C 112 528, 140 524, 150 544" fill="none" stroke="#5a3320" stroke-width="5" opacity=".8" stroke-linecap="round"/>
+<path d="M450 546 C 458 526, 486 528, 492 548" fill="none" stroke="#5a3320" stroke-width="5" opacity=".8" stroke-linecap="round"/>
+
+<!-- open books held by readers -->
+<g><path d="M150 636 L186 624 L222 636 L222 662 L186 650 L150 662 Z" fill="#f4e6cf"/><path d="M186 624 V650" stroke="#c9a87a" stroke-width="3"/></g>
+<g><path d="M378 636 L414 624 L450 636 L450 662 L414 650 L378 662 Z" fill="#f4e6cf"/><path d="M414 624 V650" stroke="#c9a87a" stroke-width="3"/></g>
+
+<!-- stacks of books -->
+<g>
+<rect x="262" y="690" width="84" height="16" rx="4" fill="#7a4a2c"/><rect x="270" y="676" width="72" height="16" rx="4" fill="#5a7a6a"/><rect x="276" y="662" width="64" height="16" rx="4" fill="#e0b56a"/>
+<rect x="300" y="716" width="74" height="14" rx="4" fill="#8f3b3b"/><rect x="294" y="704" width="82" height="14" rx="4" fill="#c98a4c"/><rect x="302" y="692" width="64" height="14" rx="4" fill="#f4e6cf"/>
+</g>
+<!-- two cups -->
+<g fill="#f4e6cf"><rect x="232" y="672" width="26" height="24" rx="5"/><rect x="352" y="678" width="26" height="24" rx="5"/></g>
+<path d="M258 678 c10 0 10 14 0 14 M378 684 c10 0 10 14 0 14" fill="none" stroke="#f4e6cf" stroke-width="5"/>
+
+<!-- little heart above the books -->
+<path d="M300 470 c-12 -16, -36 -6, -36 12 c0 16, 20 28, 36 44 c16 -16, 36 -28, 36 -44 c0 -18, -24 -28, -36 -12z" fill="#ff8a6a" opacity=".85"/>
+<circle cx="300" cy="500" r="70" fill="#ffb86b" opacity=".25" filter="url(#blur)"/>
+
+<!-- dust motes -->
+<g fill="#ffe2a0" opacity=".7"><circle cx="120" cy="420" r="3"/><circle cx="210" cy="470" r="2.4"/><circle cx="360" cy="430" r="2.6"/><circle cx="420" cy="480" r="2.2"/><circle cx="300" cy="560" r="2.4"/><circle cx="180" cy="530" r="2"/></g>
+
+<rect y="580" width="600" height="320" fill="url(#fade)"/>
+</svg>

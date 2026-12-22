@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c040c"/><stop offset=".55" stop-color="#4a0d1d"/><stop offset="1" stop-color="#24060f"/></linearGradient>
+<linearGradient id="spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c2" stop-opacity=".75"/><stop offset="1" stop-color="#ffc56e" stop-opacity=".05"/></linearGradient>
+<linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5c0f22"/><stop offset=".5" stop-color="#a3243f"/><stop offset="1" stop-color="#5c0f22"/></linearGradient>
+<radialGradient id="pool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffc56e" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16030a" stop-opacity="0"/><stop offset="1" stop-color="#16030a" stop-opacity=".86"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#bg)"/>
+
+<!-- back wall arch -->
+<path d="M110 700 V380 a190 190 0 0 1 380 0 V700 Z" fill="#2c0712"/>
+<path d="M140 700 V390 a160 160 0 0 1 320 0 V700 Z" fill="#3a0a16"/>
+<g stroke="#5c1024" stroke-width="4" opacity=".6" fill="none"><path d="M200 700 V400 M300 700 V330 M400 700 V400"/></g>
+
+<!-- stage floor -->
+<path d="M0 900 V760 L90 690 H510 L600 760 V900 Z" fill="#3a0a16"/>
+<g stroke="#5c1024" stroke-width="3" opacity=".6"><path d="M90 690 L0 760 M150 690 L90 760 M230 690 L200 760 M300 690 V760 M370 690 L400 760 M450 690 L510 760 M510 690 L600 760"/><path d="M0 800 H600 M0 860 H600"/></g>
+
+<!-- spotlight cone -->
+<path d="M300 0 L470 760 H130 Z" fill="url(#spot)" filter="url(#blur)" opacity=".8"/>
+<ellipse cx="300" cy="752" rx="190" ry="34" fill="url(#pool)"/>
+
+<!-- curtains -->
+<path d="M0 0 H150 C 150 220, 96 420, 128 560 C 144 660, 60 740, 96 900 H0 Z" fill="url(#curtain)"/>
+<path d="M600 0 H450 C 450 220, 504 420, 472 560 C 456 660, 540 740, 504 900 H600 Z" fill="url(#curtain)"/>
+<g fill="none" stroke="#3f0a17" stroke-width="5" opacity=".55">
+<path d="M40 0 C 46 240, 14 430, 44 580 C 56 690, 22 780, 34 900"/>
+<path d="M96 0 C 100 240, 66 430, 88 580 C 96 690, 70 790, 70 900"/>
+<path d="M560 0 C 554 240, 586 430, 556 580 C 544 690, 578 780, 566 900"/>
+<path d="M504 0 C 500 240, 534 430, 512 580 C 504 690, 530 790, 530 900"/>
+</g>
+<!-- valance -->
+<path d="M0 0 H600 V70 C 520 120, 440 70, 360 100 C 280 130, 210 84, 140 108 C 80 128, 40 96, 0 100 Z" fill="#6b1226"/>
+<path d="M0 96 C 40 96, 80 128, 140 108 C 210 84, 280 130, 360 100 C 440 70, 520 120, 600 70" fill="none" stroke="#f0b35e" stroke-width="5" opacity=".7"/>
+
+<!-- actress silhouette in the light -->
+<g>
+<path d="M300 470 C 280 560, 236 690, 210 748 H390 C 364 690, 320 560, 300 470 Z" fill="#2a0713"/>
+<path d="M300 470 C 286 560, 262 690, 250 748 H350 C 338 690, 314 560, 300 470 Z" fill="#4a0d1d" opacity=".65"/>
+<circle cx="300" cy="424" r="30" fill="#2a0713"/>
+<circle cx="322" cy="398" r="16" fill="#2a0713"/>
+<path d="M272 420 C 260 470, 220 520, 196 540" fill="none" stroke="#2a0713" stroke-width="18" stroke-linecap="round"/>
+<path d="M328 420 C 346 462, 380 500, 408 508" fill="none" stroke="#2a0713" stroke-width="18" stroke-linecap="round"/>
+<path d="M276 400 C 286 378, 316 370, 336 386" fill="none" stroke="#ffd28a" stroke-width="4" opacity=".55"/>
+<path d="M214 744 H386" stroke="#ffd28a" stroke-width="5" opacity=".45"/>
+</g>
+
+<!-- dust motes -->
+<g fill="#ffe2a0" opacity=".8"><circle cx="250" cy="200" r="3"/><circle cx="350" cy="260" r="2.4"/><circle cx="300" cy="330" r="2"/><circle cx="220" cy="420" r="2.6"/><circle cx="390" cy="380" r="2.2"/><circle cx="330" cy="520" r="2.6"/><circle cx="270" cy="620" r="2.2"/><circle cx="360" cy="660" r="3"/><circle cx="180" cy="560" r="2"/><circle cx="430" cy="560" r="2.4"/></g>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

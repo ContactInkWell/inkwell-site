@@ -1,0 +1,7 @@
+/freebuff-sites-build/
+/dist/
+/.freebuff/
+/.cloud-attachments/
+/node_modules/
+/tmp/
+/tmp_lib_phone.png

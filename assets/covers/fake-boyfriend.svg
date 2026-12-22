@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9586f"/><stop offset=".55" stop-color="#f08a86"/><stop offset="1" stop-color="#ffd9c0"/></linearGradient>
+<linearGradient id="carpet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0435f"/><stop offset="1" stop-color="#9c1a34"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0f1c" stop-opacity="0"/><stop offset="1" stop-color="#3a0f1c" stop-opacity=".86"/></linearGradient>
+<radialGradient id="flash" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff3d0" stop-opacity=".45"/><stop offset="1" stop-color="#fff3d0" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="600" height="900" fill="url(#bg)"/>
+
+<!-- sunburst rays -->
+<g fill="#fff" opacity=".14">
+<path d="M300 420 L600 120 V180 Z"/><path d="M300 420 L600 300 V350 Z"/><path d="M300 420 L600 480 V540 Z"/><path d="M300 420 L320 0 H380 Z"/><path d="M300 420 L120 0 H190 Z"/><path d="M300 420 L0 120 V190 Z"/><path d="M300 420 L0 320 V380 Z"/><path d="M300 420 L0 520 V580 Z"/>
+</g>
+
+<!-- cameras with flash -->
+<g>
+<circle cx="86" cy="176" r="34" fill="url(#flash)"/><rect x="52" y="330" width="86" height="60" rx="10" fill="#2a1420"/><circle cx="100" cy="360" r="22" fill="#0f0810"/><circle cx="100" cy="360" r="12" fill="#3a2a4a"/><rect x="118" y="322" width="26" height="14" rx="4" fill="#2a1420"/>
+<circle cx="514" cy="150" r="30" fill="url(#flash)"/><rect x="452" y="270" width="86" height="60" rx="10" fill="#2a1420"/><circle cx="490" cy="300" r="22" fill="#0f0810"/><circle cx="490" cy="300" r="12" fill="#3a2a4a"/><rect x="450" y="262" width="26" height="14" rx="4" fill="#2a1420"/>
+<circle cx="170" cy="76" r="22" fill="url(#flash)"/><circle cx="410" cy="86" r="20" fill="url(#flash)"/><circle cx="300" cy="60" r="16" fill="url(#flash)"/>
+</g>
+
+<!-- red carpet -->
+<path d="M0 900 L600 900 L440 640 H160 Z" fill="url(#carpet)"/>
+<path d="M170 640 H430 M0 900 L160 640 M600 900 L440 640" stroke="#ffd27a" stroke-width="6" opacity=".9"/>
+<path d="M0 900 L600 900 M0 880 L600 880" stroke="#ffd27a" stroke-width="4" opacity=".35"/>
+
+<!-- couple -->
+<g>
+<!-- woman: trench coat + sunglasses -->
+<path d="M212 700 C 204 610, 214 548, 252 522 H312 C 350 548, 360 610, 352 700 Z" fill="#f2d9b0"/>
+<path d="M252 522 L282 600 L312 522" fill="none" stroke="#c9a87a" stroke-width="8"/>
+<path d="M216 610 H348" stroke="#c9a87a" stroke-width="10"/>
+<path d="M252 522 L222 560 L208 620 M312 522 L342 560 L356 620" fill="none" stroke="#f2d9b0" stroke-width="26" stroke-linecap="round"/>
+<circle cx="282" cy="474" r="42" fill="#f6c9a8"/>
+<path d="M238 462 C 234 414, 268 400, 300 408 C 332 416, 334 448, 328 466 C 322 440, 302 428, 272 432 C 258 436, 246 446, 238 462 Z" fill="#2a1420"/>
+<path d="M262 470 C 272 462, 292 462, 304 470 L304 478 H262 Z" fill="#2a1420"/>
+<path d="M254 474 H312" stroke="#2a1420" stroke-width="6"/>
+<path d="M270 498 C 278 506, 290 506, 298 498" fill="none" stroke="#b3394f" stroke-width="5" stroke-linecap="round"/>
+<rect x="322" y="590" width="20" height="110" rx="6" fill="#2a1420" opacity=".25"/>
+<!-- man: tuxedo, arm around her -->
+<path d="M362 700 C 356 600, 366 540, 404 522 H448 C 486 540, 496 600, 490 700 Z" fill="#1c1118"/>
+<path d="M404 522 L426 596 L448 522 Z" fill="#fff6ec"/>
+<path d="M414 596 L426 566 L438 596 Z" fill="#1c1118"/>
+<path d="M416 534 L436 542 M436 534 L416 542" stroke="#e0435f" stroke-width="7" stroke-linecap="round"/>
+<circle cx="426" cy="474" r="40" fill="#f6c9a8"/>
+<path d="M386 462 C 384 420, 420 404, 448 414 C 474 424, 472 452, 466 466 C 462 442, 446 430, 420 432 C 404 434, 392 446, 386 462 Z" fill="#2a1420"/>
+<path d="M410 496 C 420 504, 434 504, 442 494" fill="none" stroke="#8a3a2a" stroke-width="5" stroke-linecap="round"/>
+<path d="M380 560 C 350 566, 330 560, 316 544" fill="none" stroke="#1c1118" stroke-width="30" stroke-linecap="round"/>
+<circle cx="312" cy="540" r="15" fill="#f6c9a8"/>
+</g>
+
+<!-- confetti + hearts -->
+<g fill="#fff3d0"><rect x="120" y="230" width="12" height="6" rx="2" transform="rotate(24 120 230)"/><rect x="470" y="390" width="12" height="6" rx="2" transform="rotate(-32 470 390)"/><rect x="360" y="150" width="10" height="5" rx="2" transform="rotate(50 360 150)"/><rect x="250" y="220" width="10" height="5" rx="2" transform="rotate(-14 250 220)"/></g>
+<g fill="#ffd27a"><path d="M110 470 c-8 -10, -24 -4, -24 8 c0 10, 12 18, 24 28 c12 -10, 24 -18, 24 -28 c0 -12, -16 -18, -24 -8z"/><path d="M504 540 c-7 -9, -20 -3, -20 7 c0 8, 10 15, 20 23 c10 -8, 20 -15, 20 -23 c0 -10, -13 -16, -20 -7z"/><path d="M540 420 c-5 -6, -14 -2, -14 5 c0 6, 7 11, 14 16 c7 -5, 14 -10, 14 -16 c0 -7, -9 -11, -14 -5z"/></g>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

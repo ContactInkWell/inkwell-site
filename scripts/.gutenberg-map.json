@@ -1,0 +1,3086 @@
+{
+ "pride-prejudice": {
+  "gid": "1342",
+  "title": "Pride and Prejudice",
+  "author": "Jane Austen",
+  "words": 126716
+ },
+ "frankenstein": {
+  "gid": "84",
+  "title": "Frankenstein",
+  "author": "Mary Shelley",
+  "words": 75042
+ },
+ "sherlock-holmes": {
+  "gid": "1661",
+  "title": "The Adventures of Sherlock Holmes",
+  "author": "Sir Arthur Conan Doyle",
+  "words": 104506
+ },
+ "time-machine": {
+  "gid": "35",
+  "title": "The Time Machine",
+  "author": "H. G. Wells",
+  "words": 32454
+ },
+ "dracula": {
+  "gid": "345",
+  "title": "Dracula",
+  "author": "Bram Stoker",
+  "words": 161319
+ },
+ "great-gatsby": {
+  "gid": "64317",
+  "title": "The Great Gatsby",
+  "author": "F. Scott Fitzgerald",
+  "words": 48208
+ },
+ "dorian-gray": {
+  "gid": "174",
+  "title": "The Picture of Dorian Gray",
+  "author": "Oscar Wilde",
+  "words": 78979
+ },
+ "moby-dick": {
+  "gid": "2701",
+  "title": "Moby-Dick",
+  "author": "Herman Melville",
+  "words": 212796
+ },
+ "treasure-island": {
+  "gid": "120",
+  "title": "Treasure Island",
+  "author": "Robert Louis Stevenson",
+  "words": 68637
+ },
+ "wuthering-heights": {
+  "gid": "768",
+  "title": "Wuthering Heights",
+  "author": "Emily Bronte",
+  "words": 115945
+ },
+ "jane-eyre": {
+  "gid": "1260",
+  "title": "Jane Eyre",
+  "author": "Charlotte Bronte",
+  "words": 185390
+ },
+ "scarlet-letter": {
+  "gid": "25344",
+  "title": "The Scarlet Letter",
+  "author": "Nathaniel Hawthorne",
+  "words": 83680
+ },
+ "war-worlds": {
+  "gid": "36",
+  "title": "The War of the Worlds",
+  "author": "H. G. Wells",
+  "words": 60075
+ },
+ "tom-sawyer": {
+  "gid": "74",
+  "title": "The Adventures of Tom Sawyer",
+  "author": "Mark Twain",
+  "words": 70800
+ },
+ "tale-two-cities": {
+  "gid": "98",
+  "title": "A Tale of Two Cities",
+  "author": "Charles Dickens",
+  "words": 135886
+ },
+ "around-world-80": {
+  "gid": "103",
+  "title": "Around the World in Eighty Days",
+  "author": "Jules Verne",
+  "words": 63334
+ },
+ "anna-karenina": {
+  "gid": "1399",
+  "title": "Anna Karenina",
+  "author": "Leo Tolstoy",
+  "words": 349763
+ },
+ "crime-punishment": {
+  "gid": "2554",
+  "title": "Crime and Punishment",
+  "author": "Fyodor Dostoevsky",
+  "words": 203612
+ },
+ "monte-cristo": {
+  "gid": "1184",
+  "title": "The Count of Monte Cristo",
+  "author": "Alexandre Dumas",
+  "words": 460965
+ },
+ "les-miserables": {
+  "gid": "135",
+  "title": "Les Miserables",
+  "author": "Victor Hugo",
+  "words": 565459
+ },
+ "hound-baskervilles": {
+  "gid": "2852",
+  "title": "The Hound of the Baskervilles",
+  "author": "Arthur Conan Doyle",
+  "words": 59260
+ },
+ "great-expectations": {
+  "gid": "1400",
+  "title": "Great Expectations",
+  "author": "Charles Dickens",
+  "words": 184478
+ },
+ "twenty-leagues": {
+  "gid": "2488",
+  "title": "Twenty Thousand Leagues Under the Seas",
+  "author": "Jules Verne",
+  "words": 143868
+ },
+ "moreau": {
+  "gid": "159",
+  "title": "The Island of Doctor Moreau",
+  "author": "H. G. Wells",
+  "words": 43545
+ },
+ "heart-darkness": {
+  "gid": "219",
+  "title": "Heart of Darkness",
+  "author": "Joseph Conrad",
+  "words": 37917
+ },
+ "invisible-man": {
+  "gid": "5230",
+  "title": "The Invisible Man",
+  "author": "H. G. Wells",
+  "words": 48500
+ },
+ "jungle-book": {
+  "gid": "236",
+  "title": "The Jungle Book",
+  "author": "Rudyard Kipling",
+  "words": 50835
+ },
+ "phantom-opera": {
+  "gid": "175",
+  "title": "The Phantom of the Opera",
+  "author": "Gaston Leroux",
+  "words": 85543
+ },
+ "secret-garden": {
+  "gid": "113",
+  "title": "The Secret Garden",
+  "author": "Frances Hodgson Burnett",
+  "words": 79940
+ },
+ "huckleberry-finn": {
+  "gid": "76",
+  "title": "The Adventures of Huckleberry Finn",
+  "author": "Mark Twain",
+  "words": 111085
+ },
+ "peter-pan": {
+  "gid": "16",
+  "title": "Peter Pan",
+  "author": "J. M. Barrie",
+  "words": 47268
+ },
+ "emma": {
+  "gid": "158",
+  "title": "Emma",
+  "author": "Jane Austen",
+  "words": 157558
+ },
+ "persuasion": {
+  "gid": "105",
+  "title": "Persuasion",
+  "author": "Jane Austen",
+  "words": 83335
+ },
+ "sense-sensibility": {
+  "gid": "161",
+  "title": "Sense and Sensibility",
+  "author": "Jane Austen",
+  "words": 118860
+ },
+ "oliver-twist": {
+  "gid": "730",
+  "title": "Oliver Twist",
+  "author": "Charles Dickens",
+  "words": 157969
+ },
+ "northanger-abbey": {
+  "gid": "121",
+  "title": "Northanger Abbey",
+  "author": "Jane Austen",
+  "words": 77223
+ },
+ "call-wild": {
+  "gid": "215",
+  "title": "The Call of the Wild",
+  "author": "Jack London",
+  "words": 31824
+ },
+ "robinson-crusoe": {
+  "gid": "521",
+  "title": "Robinson Crusoe",
+  "author": "Daniel Defoe",
+  "words": 120920
+ },
+ "little-women": {
+  "gid": "37106",
+  "title": "Little Women",
+  "author": "Louisa May Alcott",
+  "words": 191226
+ },
+ "gulliver": {
+  "gid": "829",
+  "title": "Gulliver's Travels",
+  "author": "Jonathan Swift",
+  "words": 105079
+ },
+ "iron-mask": {
+  "gid": "2759",
+  "title": "The Man in the Iron Mask",
+  "author": "Alexandre Dumas",
+  "words": 173572
+ },
+ "three-musketeers": {
+  "gid": "1257",
+  "title": "The Three Musketeers",
+  "author": "Alexandre Dumas",
+  "words": 229429
+ },
+ "white-fang": {
+  "gid": "910",
+  "title": "White Fang",
+  "author": "Jack London",
+  "words": 72179
+ },
+ "don-quixote": {
+  "gid": "996",
+  "title": "Don Quixote",
+  "author": "Miguel de Cervantes",
+  "words": 427246
+ },
+ "karamazov": {
+  "gid": "28054",
+  "title": "The Brothers Karamazov",
+  "author": "Fyodor Dostoevsky",
+  "words": 350685
+ },
+ "war-peace": {
+  "gid": "2600",
+  "title": "War and Peace",
+  "author": "Leo Tolstoy",
+  "words": 563286
+ },
+ "trial": {
+  "gid": "7849",
+  "title": "The Trial",
+  "author": "Franz Kafka",
+  "words": 83728
+ },
+ "notes-underground": {
+  "gid": "600",
+  "title": "Notes from Underground",
+  "author": "Fyodor Dostoevsky",
+  "words": 44132
+ },
+ "a-princess-mars": {
+  "gid": "62",
+  "title": "A Princess of Mars",
+  "author": "Edgar Rice Burroughs",
+  "words": 67381
+ },
+ "lost-world": {
+  "gid": "139",
+  "title": "The Lost World",
+  "author": "Arthur Conan Doyle",
+  "words": 75759
+ },
+ "king-solomons-mines": {
+  "gid": "2166",
+  "title": "King Solomon's Mines",
+  "author": "H. Rider Haggard",
+  "words": 79984
+ },
+ "tarzan": {
+  "gid": "78",
+  "title": "Tarzan of the Apes",
+  "author": "Edgar Rice Burroughs",
+  "words": 85785
+ },
+ "idiot": {
+  "gid": "2638",
+  "title": "The Idiot",
+  "author": "Fyodor Dostoevsky",
+  "words": 241545
+ },
+ "thirty-nine-steps": {
+  "gid": "558",
+  "title": "The Thirty-Nine Steps",
+  "author": "John Buchan",
+  "words": 40977
+ },
+ "tenant-wildfell": {
+  "gid": "969",
+  "title": "The Tenant of Wildfell Hall",
+  "author": "Anne Brontë",
+  "words": 168710
+ },
+ "prisoner-zenda": {
+  "gid": "95",
+  "title": "The Prisoner of Zenda",
+  "author": "Anthony Hope",
+  "words": 53716
+ },
+ "age-innocence": {
+  "gid": "541",
+  "title": "The Age of Innocence",
+  "author": "Edith Wharton",
+  "words": 101383
+ },
+ "anne-green-gables": {
+  "gid": "45",
+  "title": "Anne of Green Gables",
+  "author": "L. M. Montgomery",
+  "words": 102501
+ },
+ "wizard-oz": {
+  "gid": "55",
+  "title": "The Wonderful Wizard of Oz",
+  "author": "L. Frank Baum",
+  "words": 39649
+ },
+ "five-children-it": {
+  "gid": "778",
+  "title": "Five Children and It",
+  "author": "E. Nesbit",
+  "words": 53646
+ },
+ "wind-willows": {
+  "gid": "289",
+  "title": "The Wind in the Willows",
+  "author": "Kenneth Grahame",
+  "words": 58426
+ },
+ "three-men-boat": {
+  "gid": "308",
+  "title": "Three Men in a Boat",
+  "author": "Jerome K. Jerome",
+  "words": 66823
+ },
+ "mysterious-affair-styles": {
+  "gid": "863",
+  "title": "The Mysterious Affair at Styles",
+  "author": "Agatha Christie",
+  "words": 56535
+ },
+ "awakening": {
+  "gid": "160",
+  "title": "The Awakening",
+  "author": "Kate Chopin",
+  "words": 64028
+ },
+ "meditations": {
+  "gid": "2680",
+  "title": "Meditations",
+  "author": "Marcus Aurelius",
+  "words": 71957
+ },
+ "the-woman-in-white": {
+  "gid": "583",
+  "title": "The Woman in White",
+  "author": "Wilkie Collins",
+  "words": 244765
+ },
+ "the-moonstone": {
+  "gid": "155",
+  "title": "The Moonstone",
+  "author": "Wilkie Collins",
+  "words": 194909
+ },
+ "the-return-of-sherlock-holmes": {
+  "gid": "108",
+  "title": "The Return of Sherlock Holmes",
+  "author": "Arthur Conan Doyle",
+  "words": 112116
+ },
+ "the-sign-of-four": {
+  "gid": "2097",
+  "title": "The Sign of the Four",
+  "author": "Arthur Conan Doyle",
+  "words": 43095
+ },
+ "the-memoirs-of-sherlock-holmes": {
+  "gid": "834",
+  "title": "The Memoirs of Sherlock Holmes",
+  "author": "Arthur Conan Doyle",
+  "words": 95486
+ },
+ "his-last-bow": {
+  "gid": "2350",
+  "title": "His Last Bow",
+  "author": "Arthur Conan Doyle",
+  "words": 59023
+ },
+ "murder-on-the-links": {
+  "gid": "58866",
+  "title": "The Murder on the Links",
+  "author": "Agatha Christie",
+  "words": 64611
+ },
+ "the-secret-adversary": {
+  "gid": "1155",
+  "title": "The Secret Adversary",
+  "author": "Agatha Christie",
+  "words": 75307
+ },
+ "the-innocence-of-father-brown": {
+  "gid": "204",
+  "title": "The Innocence of Father Brown",
+  "author": "G. K. Chesterton",
+  "words": 78917
+ },
+ "the-wisdom-of-father-brown": {
+  "gid": "223",
+  "title": "The Wisdom of Father Brown",
+  "author": "G. K. Chesterton",
+  "words": 71652
+ },
+ "the-mystery-of-the-yellow-room": {
+  "gid": "1685",
+  "title": "The Mystery of the Yellow Room",
+  "author": "Gaston Leroux",
+  "words": 73812
+ },
+ "the-circular-staircase": {
+  "gid": "434",
+  "title": "The Circular Staircase",
+  "author": "Mary Roberts Rinehart",
+  "words": 69915
+ },
+ "uncle-silas": {
+  "gid": "14851",
+  "title": "Uncle Silas",
+  "author": "Sheridan Le Fanu",
+  "words": 162992
+ },
+ "the-turn-of-the-screw": {
+  "gid": "209",
+  "title": "The Turn of the Screw",
+  "author": "Henry James",
+  "words": 42277
+ },
+ "the-house-of-the-seven-gables": {
+  "gid": "77",
+  "title": "The House of the Seven Gables",
+  "author": "Nathaniel Hawthorne",
+  "words": 104875
+ },
+ "the-lair-of-the-white-worm": {
+  "gid": "1188",
+  "title": "The Lair of the White Worm",
+  "author": "Bram Stoker",
+  "words": 55236
+ },
+ "she": {
+  "gid": "3155",
+  "title": "She",
+  "author": "H. Rider Haggard",
+  "words": 112272
+ },
+ "the-valley-of-fear": {
+  "gid": "3289",
+  "title": "The Valley of Fear",
+  "author": "Arthur Conan Doyle",
+  "words": 57699
+ },
+ "the-mysteries-of-udolpho": {
+  "gid": "3268",
+  "title": "The Mysteries of Udolpho",
+  "author": "Ann Radcliffe",
+  "words": 290378
+ },
+ "the-jewel-of-seven-stars": {
+  "gid": "3781",
+  "title": "The Jewel of Seven Stars",
+  "author": "Bram Stoker",
+  "words": 89509
+ },
+ "the-black-arrow": {
+  "gid": "848",
+  "title": "The Black Arrow",
+  "author": "Robert Louis Stevenson",
+  "words": 79535
+ },
+ "kidnapped": {
+  "gid": "421",
+  "title": "Kidnapped",
+  "author": "Robert Louis Stevenson",
+  "words": 79988
+ },
+ "catriona": {
+  "gid": "589",
+  "title": "Catriona",
+  "author": "Robert Louis Stevenson",
+  "words": 101063
+ },
+ "the-coral-island": {
+  "gid": "646",
+  "title": "The Coral Island",
+  "author": "R. M. Ballantyne",
+  "words": 99491
+ },
+ "a-journey-to-the-centre-of-the-earth": {
+  "gid": "18857",
+  "title": "A Journey to the Centre of the Earth",
+  "author": "Jules Verne",
+  "words": 85807
+ },
+ "michael-strogoff": {
+  "gid": "1842",
+  "title": "Michael Strogoff",
+  "author": "Jules Verne",
+  "words": 93615
+ },
+ "the-master-of-ballantrae": {
+  "gid": "864",
+  "title": "The Master of Ballantrae",
+  "author": "Robert Louis Stevenson",
+  "words": 87078
+ },
+ "the-marvelous-land-of-oz": {
+  "gid": "54",
+  "title": "The Marvelous Land of Oz",
+  "author": "L. Frank Baum",
+  "words": 41622
+ },
+ "ozma-of-oz": {
+  "gid": "33361",
+  "title": "Ozma of Oz",
+  "author": "L. Frank Baum",
+  "words": 39179
+ },
+ "the-emerald-city-of-oz": {
+  "gid": "517",
+  "title": "The Emerald City of Oz",
+  "author": "L. Frank Baum",
+  "words": 53715
+ },
+ "the-blue-fairy-book": {
+  "gid": "503",
+  "title": "The Blue Fairy Book",
+  "author": "Andrew Lang",
+  "words": 138439
+ },
+ "the-red-fairy-book": {
+  "gid": "540",
+  "title": "The Red Fairy Book",
+  "author": "Andrew Lang",
+  "words": 124673
+ },
+ "the-princess-and-the-goblin": {
+  "gid": "708",
+  "title": "The Princess and the Goblin",
+  "author": "George MacDonald",
+  "words": 50960
+ },
+ "the-princess-and-curdie": {
+  "gid": "36612",
+  "title": "The Princess and Curdie",
+  "author": "George MacDonald",
+  "words": 56908
+ },
+ "the-water-babies": {
+  "gid": "1018",
+  "title": "The Water-Babies",
+  "author": "Charles Kingsley",
+  "words": 68679
+ },
+ "phantastes": {
+  "gid": "325",
+  "title": "Phantastes",
+  "author": "George MacDonald",
+  "words": 69123
+ },
+ "the-second-jungle-book": {
+  "gid": "1937",
+  "title": "The Second Jungle Book",
+  "author": "Rudyard Kipling",
+  "words": 63750
+ },
+ "the-story-of-doctor-dolittle": {
+  "gid": "501",
+  "title": "The Story of Doctor Dolittle",
+  "author": "Hugh Lofting",
+  "words": 26397
+ },
+ "just-so-stories": {
+  "gid": "2781",
+  "title": "Just So Stories",
+  "author": "Rudyard Kipling",
+  "words": 28789
+ },
+ "the-voyages-of-doctor-dolittle": {
+  "gid": "1154",
+  "title": "The Voyages of Doctor Dolittle",
+  "author": "Hugh Lofting",
+  "words": 73299
+ },
+ "the-railway-children": {
+  "gid": "1874",
+  "title": "The Railway Children",
+  "author": "E. Nesbit",
+  "words": 59353
+ },
+ "the-story-of-the-amulet": {
+  "gid": "837",
+  "title": "The Story of the Amulet",
+  "author": "E. Nesbit",
+  "words": 68541
+ },
+ "the-enchanted-castle": {
+  "gid": "34219",
+  "title": "The Enchanted Castle",
+  "author": "E. Nesbit",
+  "words": 68427
+ },
+ "the-phoenix-and-the-carpet": {
+  "gid": "836",
+  "title": "The Phoenix and the Carpet",
+  "author": "E. Nesbit",
+  "words": 61518
+ },
+ "the-book-of-dragons": {
+  "gid": "23661",
+  "title": "The Book of Dragons",
+  "author": "E. Nesbit",
+  "words": 42054
+ },
+ "a-little-princess": {
+  "gid": "146",
+  "title": "A Little Princess",
+  "author": "Frances Hodgson Burnett",
+  "words": 66371
+ },
+ "little-lord-fauntleroy": {
+  "gid": "479",
+  "title": "Little Lord Fauntleroy",
+  "author": "Frances Hodgson Burnett",
+  "words": 58328
+ },
+ "the-adventures-of-pinocchio": {
+  "gid": "500",
+  "title": "The Adventures of Pinocchio",
+  "author": "Carlo Collodi",
+  "words": 39894
+ },
+ "the-first-men-in-the-moon": {
+  "gid": "1013",
+  "title": "The First Men in the Moon",
+  "author": "H. G. Wells",
+  "words": 68390
+ },
+ "the-sleeper-awakes": {
+  "gid": "12163",
+  "title": "The Sleeper Awakes",
+  "author": "H. G. Wells",
+  "words": 75737
+ },
+ "through-the-looking-glass": {
+  "gid": "12",
+  "title": "Through the Looking-Glass",
+  "author": "Lewis Carroll",
+  "words": 29750
+ },
+ "the-food-of-the-gods": {
+  "gid": "11696",
+  "title": "The Food of the Gods",
+  "author": "H. G. Wells",
+  "words": 74270
+ },
+ "erewhon": {
+  "gid": "1906",
+  "title": "Erewhon",
+  "author": "Samuel Butler",
+  "words": 84238
+ },
+ "flatland": {
+  "gid": "201",
+  "title": "Flatland",
+  "author": "Edwin A. Abbott",
+  "words": 34664
+ },
+ "looking-backward": {
+  "gid": "624",
+  "title": "Looking Backward",
+  "author": "Edward Bellamy",
+  "words": 77845
+ },
+ "news-from-nowhere": {
+  "gid": "3261",
+  "title": "News from Nowhere",
+  "author": "William Morris",
+  "words": 77841
+ },
+ "mansfield-park": {
+  "gid": "141",
+  "title": "Mansfield Park",
+  "author": "Jane Austen",
+  "words": 159713
+ },
+ "lady-susan": {
+  "gid": "946",
+  "title": "Lady Susan",
+  "author": "Jane Austen",
+  "words": 23092
+ },
+ "villette": {
+  "gid": "9182",
+  "title": "Villette",
+  "author": "Charlotte Bronte",
+  "words": 192551
+ },
+ "agnes-grey": {
+  "gid": "767",
+  "title": "Agnes Grey",
+  "author": "Anne Bronte",
+  "words": 67822
+ },
+ "shirley": {
+  "gid": "30486",
+  "title": "Shirley",
+  "author": "Charlotte Bronte",
+  "words": 216226
+ },
+ "silas-marner": {
+  "gid": "550",
+  "title": "Silas Marner",
+  "author": "George Eliot",
+  "words": 70982
+ },
+ "the-mill-on-the-floss": {
+  "gid": "6688",
+  "title": "The Mill on the Floss",
+  "author": "George Eliot",
+  "words": 206494
+ },
+ "far-from-the-madding-crowd": {
+  "gid": "107",
+  "title": "Far from the Madding Crowd",
+  "author": "Thomas Hardy",
+  "words": 137100
+ },
+ "middlemarch": {
+  "gid": "145",
+  "title": "Middlemarch",
+  "author": "George Eliot",
+  "words": 316381
+ },
+ "tess-of-the-durbervilles": {
+  "gid": "110",
+  "title": "Tess of the d'Urbervilles",
+  "author": "Thomas Hardy",
+  "words": 150042
+ },
+ "the-return-of-the-native": {
+  "gid": "122",
+  "title": "The Return of the Native",
+  "author": "Thomas Hardy",
+  "words": 142015
+ },
+ "the-house-of-mirth": {
+  "gid": "284",
+  "title": "The House of Mirth",
+  "author": "Edith Wharton",
+  "words": 129318
+ },
+ "the-mayor-of-casterbridge": {
+  "gid": "143",
+  "title": "The Mayor of Casterbridge",
+  "author": "Thomas Hardy",
+  "words": 115251
+ },
+ "ethan-frome": {
+  "gid": "4517",
+  "title": "Ethan Frome",
+  "author": "Edith Wharton",
+  "words": 34717
+ },
+ "daisy-miller": {
+  "gid": "208",
+  "title": "Daisy Miller",
+  "author": "Henry James",
+  "words": 21322
+ },
+ "the-portrait-of-a-lady": {
+  "gid": "2833",
+  "title": "The Portrait of a Lady",
+  "author": "Henry James",
+  "words": 116833
+ },
+ "washington-square": {
+  "gid": "2870",
+  "title": "Washington Square",
+  "author": "Henry James",
+  "words": 63761
+ },
+ "cranford": {
+  "gid": "394",
+  "title": "Cranford",
+  "author": "Elizabeth Gaskell",
+  "words": 70985
+ },
+ "north-and-south": {
+  "gid": "4276",
+  "title": "North and South",
+  "author": "Elizabeth Gaskell",
+  "words": 180809
+ },
+ "the-warden": {
+  "gid": "619",
+  "title": "The Warden",
+  "author": "Anthony Trollope",
+  "words": 71804
+ },
+ "vanity-fair": {
+  "gid": "599",
+  "title": "Vanity Fair",
+  "author": "William Makepeace Thackeray",
+  "words": 302384
+ },
+ "wives-and-daughters": {
+  "gid": "4274",
+  "title": "Wives and Daughters",
+  "author": "Elizabeth Gaskell",
+  "words": 270179
+ },
+ "moll-flanders": {
+  "gid": "370",
+  "title": "Moll Flanders",
+  "author": "Daniel Defoe",
+  "words": 138319
+ },
+ "the-eustace-diamonds": {
+  "gid": "7381",
+  "title": "The Eustace Diamonds",
+  "author": "Anthony Trollope",
+  "words": 267438
+ },
+ "the-pickwick-papers": {
+  "gid": "580",
+  "title": "The Pickwick Papers",
+  "author": "Charles Dickens",
+  "words": 300083
+ },
+ "a-connecticut-yankee-in-king-arthurs-court": {
+  "gid": "86",
+  "title": "A Connecticut Yankee in King Arthur's Court",
+  "author": "Mark Twain",
+  "words": 117810
+ },
+ "the-innocents-abroad": {
+  "gid": "3176",
+  "title": "The Innocents Abroad",
+  "author": "Mark Twain",
+  "words": 193213
+ },
+ "the-prince-and-the-pauper": {
+  "gid": "1837",
+  "title": "The Prince and the Pauper",
+  "author": "Mark Twain",
+  "words": 70059
+ },
+ "the-sketch-book-of-geoffrey-crayon": {
+  "gid": "2048",
+  "title": "The Sketch Book of Geoffrey Crayon",
+  "author": "Washington Irving",
+  "words": 128484
+ },
+ "life-on-the-mississippi": {
+  "gid": "245",
+  "title": "Life on the Mississippi",
+  "author": "Mark Twain",
+  "words": 144485
+ },
+ "romeo-and-juliet": {
+  "gid": "1513",
+  "title": "Romeo and Juliet",
+  "author": "William Shakespeare",
+  "words": 25958
+ },
+ "puddnhead-wilson": {
+  "gid": "102",
+  "title": "Pudd'nhead Wilson",
+  "author": "Mark Twain",
+  "words": 53139
+ },
+ "idle-thoughts-of-an-idle-fellow": {
+  "gid": "849",
+  "title": "Idle Thoughts of an Idle Fellow",
+  "author": "Jerome K. Jerome",
+  "words": 41844
+ },
+ "king-lear": {
+  "gid": "1532",
+  "title": "King Lear",
+  "author": "William Shakespeare",
+  "words": 27680
+ },
+ "the-tempest": {
+  "gid": "23042",
+  "title": "The Tempest",
+  "author": "William Shakespeare",
+  "words": 23433
+ },
+ "twelfth-night": {
+  "gid": "1526",
+  "title": "Twelfth Night",
+  "author": "William Shakespeare",
+  "words": 21359
+ },
+ "the-merchant-of-venice": {
+  "gid": "1515",
+  "title": "The Merchant of Venice",
+  "author": "William Shakespeare",
+  "words": 22400
+ },
+ "a-dolls-house": {
+  "gid": "2542",
+  "title": "A Doll's House",
+  "author": "Henrik Ibsen",
+  "words": 26479
+ },
+ "julius-caesar": {
+  "gid": "1522",
+  "title": "Julius Caesar",
+  "author": "William Shakespeare",
+  "words": 21014
+ },
+ "much-ado-about-nothing": {
+  "gid": "1519",
+  "title": "Much Ado About Nothing",
+  "author": "William Shakespeare",
+  "words": 22659
+ },
+ "the-importance-of-being-earnest": {
+  "gid": "844",
+  "title": "The Importance of Being Earnest",
+  "author": "Oscar Wilde",
+  "words": 20714
+ },
+ "an-ideal-husband": {
+  "gid": "885",
+  "title": "An Ideal Husband",
+  "author": "Oscar Wilde",
+  "words": 31078
+ },
+ "pygmalion": {
+  "gid": "3825",
+  "title": "Pygmalion",
+  "author": "George Bernard Shaw",
+  "words": 33555
+ },
+ "lady-windermeres-fan": {
+  "gid": "790",
+  "title": "Lady Windermere's Fan",
+  "author": "Oscar Wilde",
+  "words": 19883
+ },
+ "the-souls-of-black-folk": {
+  "gid": "408",
+  "title": "The Souls of Black Folk",
+  "author": "W. E. B. Du Bois",
+  "words": 68628
+ },
+ "the-prince": {
+  "gid": "1232",
+  "title": "The Prince",
+  "author": "Niccolo Machiavelli",
+  "words": 49943
+ },
+ "walden": {
+  "gid": "205",
+  "title": "Walden",
+  "author": "Henry David Thoreau",
+  "words": 115813
+ },
+ "on-the-origin-of-species": {
+  "gid": "1228",
+  "title": "On the Origin of Species",
+  "author": "Charles Darwin",
+  "words": 155526
+ },
+ "narrative-of-frederick-douglass": {
+  "gid": "23",
+  "title": "Narrative of the Life of Frederick Douglass",
+  "author": "Frederick Douglass",
+  "words": 40750
+ },
+ "the-story-of-my-life": {
+  "gid": "2397",
+  "title": "The Story of My Life",
+  "author": "Helen Keller",
+  "words": 134873
+ },
+ "the-voyage-of-the-beagle": {
+  "gid": "944",
+  "title": "The Voyage of the Beagle",
+  "author": "Charles Darwin",
+  "words": 205661
+ },
+ "common-sense": {
+  "gid": "147",
+  "title": "Common Sense",
+  "author": "Thomas Paine",
+  "words": 21997
+ },
+ "the-autobiography-of-benjamin-franklin": {
+  "gid": "20203",
+  "title": "The Autobiography of Benjamin Franklin",
+  "author": "Benjamin Franklin",
+  "words": 75540
+ },
+ "essays-first-series": {
+  "gid": "2944",
+  "title": "Essays: First Series",
+  "author": "Ralph Waldo Emerson",
+  "words": 74186
+ },
+ "a-vindication-of-the-rights-of-woman": {
+  "gid": "3420",
+  "title": "A Vindication of the Rights of Woman",
+  "author": "Mary Wollstonecraft",
+  "words": 86490
+ },
+ "on-liberty": {
+  "gid": "34901",
+  "title": "On Liberty",
+  "author": "John Stuart Mill",
+  "words": 52040
+ },
+ "up-from-slavery": {
+  "gid": "2376",
+  "title": "Up from Slavery",
+  "author": "Booker T. Washington",
+  "words": 76742
+ },
+ "the-art-of-war": {
+  "gid": "132",
+  "title": "The Art of War",
+  "author": "Sun Tzu",
+  "words": 55121
+ },
+ "the-problems-of-philosophy": {
+  "gid": "5827",
+  "title": "The Problems of Philosophy",
+  "author": "Bertrand Russell",
+  "words": 42756
+ },
+ "the-mystery-of-a-hansom-cab": {
+  "gid": "4223",
+  "title": "The Mystery of a Hansom Cab",
+  "author": "Fergus Hume",
+  "words": 87918
+ },
+ "the-leavenworth-case": {
+  "gid": "4047",
+  "title": "The Leavenworth Case",
+  "author": "Anna Katharine Green",
+  "words": 111074
+ },
+ "the-republic": {
+  "gid": "1497",
+  "title": "The Republic",
+  "author": "Plato",
+  "words": 216285
+ },
+ "the-eye-of-osiris": {
+  "gid": "24201",
+  "title": "The Eye of Osiris",
+  "author": "R. Austin Freeman",
+  "words": 94536
+ },
+ "the-man-who-knew-too-much": {
+  "gid": "1720",
+  "title": "The Man Who Knew Too Much",
+  "author": "G. K. Chesterton",
+  "words": 59749
+ },
+ "the-mystery-of-edwin-drood": {
+  "gid": "564",
+  "title": "The Mystery of Edwin Drood",
+  "author": "Charles Dickens",
+  "words": 95680
+ },
+ "the-riddle-of-the-sands": {
+  "gid": "2360",
+  "title": "The Riddle of the Sands",
+  "author": "Erskine Childers",
+  "words": 108489
+ },
+ "trent-s-last-case": {
+  "gid": "2568",
+  "title": "Trent's Last Case",
+  "author": "E. C. Bentley",
+  "words": 74440
+ },
+ "the-mystery-of-cloomber": {
+  "gid": "7964",
+  "title": "The Mystery of Cloomber",
+  "author": "Arthur Conan Doyle",
+  "words": 48928
+ },
+ "the-case-book-of-sherlock-holmes": {
+  "gid": "69700",
+  "title": "The Case-Book of Sherlock Holmes",
+  "author": "Arthur Conan Doyle",
+  "words": 82828
+ },
+ "hard-times": {
+  "gid": "786",
+  "title": "Hard Times",
+  "author": "Charles Dickens",
+  "words": 103253
+ },
+ "bleak-house": {
+  "gid": "1023",
+  "title": "Bleak House",
+  "author": "Charles Dickens",
+  "words": 353463
+ },
+ "little-dorrit": {
+  "gid": "963",
+  "title": "Little Dorrit",
+  "author": "Charles Dickens",
+  "words": 337372
+ },
+ "nicholas-nickleby": {
+  "gid": "967",
+  "title": "Nicholas Nickleby",
+  "author": "Charles Dickens",
+  "words": 322303
+ },
+ "the-old-curiosity-shop": {
+  "gid": "700",
+  "title": "The Old Curiosity Shop",
+  "author": "Charles Dickens",
+  "words": 215983
+ },
+ "dombey-and-son": {
+  "gid": "821",
+  "title": "Dombey and Son",
+  "author": "Charles Dickens",
+  "words": 354937
+ },
+ "barnaby-rudge": {
+  "gid": "917",
+  "title": "Barnaby Rudge",
+  "author": "Charles Dickens",
+  "words": 253272
+ },
+ "martin-chuzzlewit": {
+  "gid": "968",
+  "title": "Martin Chuzzlewit",
+  "author": "Charles Dickens",
+  "words": 336742
+ },
+ "the-black-tulip": {
+  "gid": "965",
+  "title": "The Black Tulip",
+  "author": "Alexandre Dumas",
+  "words": 73302
+ },
+ "our-mutual-friend": {
+  "gid": "883",
+  "title": "Our Mutual Friend",
+  "author": "Charles Dickens",
+  "words": 325141
+ },
+ "twenty-years-after": {
+  "gid": "1259",
+  "title": "Twenty Years After",
+  "author": "Alexandre Dumas",
+  "words": 242057
+ },
+ "the-vicomte-de-bragelonne": {
+  "gid": "2609",
+  "title": "The Vicomte de Bragelonne",
+  "author": "Alexandre Dumas",
+  "words": 189261
+ },
+ "the-scarlet-pimpernel": {
+  "gid": "60",
+  "title": "The Scarlet Pimpernel",
+  "author": "Baroness Orczy",
+  "words": 85718
+ },
+ "the-elusive-pimpernel": {
+  "gid": "2785",
+  "title": "The Elusive Pimpernel",
+  "author": "Baroness Orczy",
+  "words": 83453
+ },
+ "captain-blood": {
+  "gid": "1965",
+  "title": "Captain Blood",
+  "author": "Rafael Sabatini",
+  "words": 113162
+ },
+ "the-sea-wolf": {
+  "gid": "1074",
+  "title": "The Sea-Wolf",
+  "author": "Jack London",
+  "words": 105655
+ },
+ "the-wrecker": {
+  "gid": "1024",
+  "title": "The Wrecker",
+  "author": "Robert Louis Stevenson",
+  "words": 138288
+ },
+ "the-ebb-tide": {
+  "gid": "1604",
+  "title": "The Ebb-Tide",
+  "author": "Robert Louis Stevenson",
+  "words": 46885
+ },
+ "sir-nigel": {
+  "gid": "2845",
+  "title": "Sir Nigel",
+  "author": "Arthur Conan Doyle",
+  "words": 130688
+ },
+ "the-white-company": {
+  "gid": "903",
+  "title": "The White Company",
+  "author": "Arthur Conan Doyle",
+  "words": 150984
+ },
+ "the-sea-hawk": {
+  "gid": "3294",
+  "title": "The Sea-Hawk",
+  "author": "Rafael Sabatini",
+  "words": 119322
+ },
+ "the-mysterious-island": {
+  "gid": "1268",
+  "title": "The Mysterious Island",
+  "author": "Jules Verne",
+  "words": 193335
+ },
+ "five-weeks-in-a-balloon": {
+  "gid": "3526",
+  "title": "Five Weeks in a Balloon",
+  "author": "Jules Verne",
+  "words": 91714
+ },
+ "in-search-of-the-castaways": {
+  "gid": "2083",
+  "title": "In Search of the Castaways",
+  "author": "Jules Verne",
+  "words": 155828
+ },
+ "off-on-a-comet": {
+  "gid": "1353",
+  "title": "Off on a Comet",
+  "author": "Jules Verne",
+  "words": 101081
+ },
+ "the-master-of-the-world": {
+  "gid": "3809",
+  "title": "The Master of the World",
+  "author": "Jules Verne",
+  "words": 42950
+ },
+ "from-the-earth-to-the-moon": {
+  "gid": "83",
+  "title": "From the Earth to the Moon",
+  "author": "Jules Verne",
+  "words": 91500
+ },
+ "robur-the-conqueror": {
+  "gid": "3808",
+  "title": "Robur the Conqueror",
+  "author": "Jules Verne",
+  "words": 52050
+ },
+ "ayesha-the-return-of-she": {
+  "gid": "5228",
+  "title": "Ayesha: The Return of She",
+  "author": "H. Rider Haggard",
+  "words": 116338
+ },
+ "montezuma-s-daughter": {
+  "gid": "1848",
+  "title": "Montezuma's Daughter",
+  "author": "H. Rider Haggard",
+  "words": 151045
+ },
+ "cleopatra": {
+  "gid": "2769",
+  "title": "Cleopatra",
+  "author": "H. Rider Haggard",
+  "words": 102059
+ },
+ "the-people-of-the-mist": {
+  "gid": "6769",
+  "title": "The People of the Mist",
+  "author": "H. Rider Haggard",
+  "words": 145862
+ },
+ "thuvia-maid-of-mars": {
+  "gid": "72",
+  "title": "Thuvia, Maid of Mars",
+  "author": "Edgar Rice Burroughs",
+  "words": 47143
+ },
+ "the-gods-of-mars": {
+  "gid": "64",
+  "title": "The Gods of Mars",
+  "author": "Edgar Rice Burroughs",
+  "words": 82747
+ },
+ "the-warlord-of-mars": {
+  "gid": "68",
+  "title": "The Warlord of Mars",
+  "author": "Edgar Rice Burroughs",
+  "words": 57134
+ },
+ "at-the-earth-s-core": {
+  "gid": "123",
+  "title": "At the Earth's Core",
+  "author": "Edgar Rice Burroughs",
+  "words": 49516
+ },
+ "pellucidar": {
+  "gid": "605",
+  "title": "Pellucidar",
+  "author": "Edgar Rice Burroughs",
+  "words": 57337
+ },
+ "the-return-of-tarzan": {
+  "gid": "81",
+  "title": "The Return of Tarzan",
+  "author": "Edgar Rice Burroughs",
+  "words": 89217
+ },
+ "the-land-that-time-forgot": {
+  "gid": "551",
+  "title": "The Land That Time Forgot",
+  "author": "Edgar Rice Burroughs",
+  "words": 37215
+ },
+ "the-son-of-tarzan": {
+  "gid": "90",
+  "title": "The Son of Tarzan",
+  "author": "Edgar Rice Burroughs",
+  "words": 94523
+ },
+ "the-war-in-the-air": {
+  "gid": "780",
+  "title": "The War in the Air",
+  "author": "H. G. Wells",
+  "words": 97110
+ },
+ "the-world-set-free": {
+  "gid": "1059",
+  "title": "The World Set Free",
+  "author": "H. G. Wells",
+  "words": 65018
+ },
+ "a-modern-utopia": {
+  "gid": "6424",
+  "title": "A Modern Utopia",
+  "author": "H. G. Wells",
+  "words": 92828
+ },
+ "martin-eden": {
+  "gid": "1056",
+  "title": "Martin Eden",
+  "author": "Jack London",
+  "words": 138836
+ },
+ "the-iron-heel": {
+  "gid": "1164",
+  "title": "The Iron Heel",
+  "author": "Jack London",
+  "words": 87961
+ },
+ "the-castle-of-otranto": {
+  "gid": "696",
+  "title": "The Castle of Otranto",
+  "author": "Horace Walpole",
+  "words": 36595
+ },
+ "vathek": {
+  "gid": "42401",
+  "title": "Vathek",
+  "author": "William Beckford",
+  "words": 39695
+ },
+ "the-monk": {
+  "gid": "601",
+  "title": "The Monk",
+  "author": "Matthew Lewis",
+  "words": 137140
+ },
+ "melmoth-the-wanderer": {
+  "gid": "53685",
+  "title": "Melmoth the Wanderer",
+  "author": "Charles Maturin",
+  "words": 56592
+ },
+ "the-italian": {
+  "gid": "74643",
+  "title": "The Italian",
+  "author": "Ann Radcliffe",
+  "words": 54312
+ },
+ "the-king-in-yellow": {
+  "gid": "8492",
+  "title": "The King in Yellow",
+  "author": "Robert W. Chambers",
+  "words": 71644
+ },
+ "the-great-god-pan": {
+  "gid": "389",
+  "title": "The Great God Pan",
+  "author": "Arthur Machen",
+  "words": 21715
+ },
+ "the-narrative-of-arthur-gordon-pym-of-nantucket": {
+  "gid": "51060",
+  "title": "The Narrative of Arthur Gordon Pym of Nantucket",
+  "author": "Edgar Allan Poe",
+  "words": 71307
+ },
+ "the-captain-of-the-polestar": {
+  "gid": "294",
+  "title": "The Captain of the Polestar",
+  "author": "Arthur Conan Doyle",
+  "words": 84292
+ },
+ "at-the-back-of-the-north-wind": {
+  "gid": "225",
+  "title": "At the Back of the North Wind",
+  "author": "George MacDonald",
+  "words": 88528
+ },
+ "the-light-princess-and-other-fairy-tales": {
+  "gid": "18811",
+  "title": "The Light Princess and Other Fairy Tales",
+  "author": "George MacDonald",
+  "words": 32685
+ },
+ "the-beetle": {
+  "gid": "5164",
+  "title": "The Beetle",
+  "author": "Richard Marsh",
+  "words": 110247
+ },
+ "lilith": {
+  "gid": "1640",
+  "title": "Lilith",
+  "author": "George MacDonald",
+  "words": 93865
+ },
+ "the-violet-fairy-book": {
+  "gid": "641",
+  "title": "The Violet Fairy Book",
+  "author": "Andrew Lang",
+  "words": 102614
+ },
+ "the-green-fairy-book": {
+  "gid": "7277",
+  "title": "The Green Fairy Book",
+  "author": "Andrew Lang",
+  "words": 118926
+ },
+ "the-lilac-fairy-book": {
+  "gid": "3454",
+  "title": "The Lilac Fairy Book",
+  "author": "Andrew Lang",
+  "words": 99465
+ },
+ "the-arabian-nights-entertainments": {
+  "gid": "128",
+  "title": "The Arabian Nights Entertainments",
+  "author": "Andrew Lang",
+  "words": 111597
+ },
+ "a-wonder-book-for-girls-and-boys": {
+  "gid": "32242",
+  "title": "A Wonder-Book for Girls and Boys",
+  "author": "Nathaniel Hawthorne",
+  "words": 52672
+ },
+ "grimms-fairy-tales": {
+  "gid": "2591",
+  "title": "Grimms' Fairy Tales",
+  "author": "Jacob Grimm",
+  "words": 101111
+ },
+ "tanglewood-tales": {
+  "gid": "976",
+  "title": "Tanglewood Tales",
+  "author": "Nathaniel Hawthorne",
+  "words": 65491
+ },
+ "hans-andersen-s-fairy-tales": {
+  "gid": "32571",
+  "title": "Hans Andersen's Fairy Tales",
+  "author": "Hans Christian Andersen",
+  "words": 53758
+ },
+ "the-story-of-the-treasure-seekers": {
+  "gid": "794",
+  "title": "The Story of the Treasure Seekers",
+  "author": "E. Nesbit",
+  "words": 78292
+ },
+ "the-magic-city": {
+  "gid": "20606",
+  "title": "The Magic City",
+  "author": "E. Nesbit",
+  "words": 59569
+ },
+ "the-wouldbegoods": {
+  "gid": "794",
+  "title": "The Wouldbegoods",
+  "author": "E. Nesbit",
+  "words": 78292
+ },
+ "the-house-of-arden": {
+  "gid": "57799",
+  "title": "The House of Arden",
+  "author": "E. Nesbit",
+  "words": 72718
+ },
+ "glinda-of-oz": {
+  "gid": "961",
+  "title": "Glinda of Oz",
+  "author": "L. Frank Baum",
+  "words": 39625
+ },
+ "the-patchwork-girl-of-oz": {
+  "gid": "955",
+  "title": "The Patchwork Girl of Oz",
+  "author": "L. Frank Baum",
+  "words": 57380
+ },
+ "the-tin-woodman-of-oz": {
+  "gid": "960",
+  "title": "The Tin Woodman of Oz",
+  "author": "L. Frank Baum",
+  "words": 44315
+ },
+ "anne-of-avonlea": {
+  "gid": "47",
+  "title": "Anne of Avonlea",
+  "author": "L. M. Montgomery",
+  "words": 91089
+ },
+ "anne-s-house-of-dreams": {
+  "gid": "544",
+  "title": "Anne's House of Dreams",
+  "author": "L. M. Montgomery",
+  "words": 79381
+ },
+ "emily-of-new-moon": {
+  "gid": "61236",
+  "title": "Emily of New Moon",
+  "author": "L. M. Montgomery",
+  "words": 113464
+ },
+ "anne-of-the-island": {
+  "gid": "51",
+  "title": "Anne of the Island",
+  "author": "L. M. Montgomery",
+  "words": 76559
+ },
+ "jo-s-boys": {
+  "gid": "2788",
+  "title": "Jo's Boys",
+  "author": "Louisa May Alcott",
+  "words": 104972
+ },
+ "an-old-fashioned-girl": {
+  "gid": "2787",
+  "title": "An Old-Fashioned Girl",
+  "author": "Louisa May Alcott",
+  "words": 102285
+ },
+ "eight-cousins": {
+  "gid": "2726",
+  "title": "Eight Cousins",
+  "author": "Louisa May Alcott",
+  "words": 72929
+ },
+ "pollyanna": {
+  "gid": "1450",
+  "title": "Pollyanna",
+  "author": "Eleanor H. Porter",
+  "words": 55695
+ },
+ "what-katy-did": {
+  "gid": "8994",
+  "title": "What Katy Did",
+  "author": "Susan Coolidge",
+  "words": 49358
+ },
+ "rebecca-of-sunnybrook-farm": {
+  "gid": "498",
+  "title": "Rebecca of Sunnybrook Farm",
+  "author": "Kate Douglas Wiggin",
+  "words": 73638
+ },
+ "the-professor": {
+  "gid": "1028",
+  "title": "The Professor",
+  "author": "Charlotte Bronte",
+  "words": 88049
+ },
+ "the-custom-of-the-country": {
+  "gid": "11052",
+  "title": "The Custom of the Country",
+  "author": "Edith Wharton",
+  "words": 138928
+ },
+ "the-reef": {
+  "gid": "283",
+  "title": "The Reef",
+  "author": "Edith Wharton",
+  "words": 96358
+ },
+ "the-europeans": {
+  "gid": "179",
+  "title": "The Europeans",
+  "author": "Henry James",
+  "words": 58985
+ },
+ "the-bostonians": {
+  "gid": "19717",
+  "title": "The Bostonians",
+  "author": "Henry James",
+  "words": 79059
+ },
+ "the-american": {
+  "gid": "39316",
+  "title": "The American",
+  "author": "Henry James",
+  "words": 255480
+ },
+ "the-ambassadors": {
+  "gid": "432",
+  "title": "The Ambassadors",
+  "author": "Henry James",
+  "words": 162054
+ },
+ "the-blithedale-romance": {
+  "gid": "2081",
+  "title": "The Blithedale Romance",
+  "author": "Nathaniel Hawthorne",
+  "words": 75857
+ },
+ "o-pioneers": {
+  "gid": "24",
+  "title": "O Pioneers!",
+  "author": "Willa Cather",
+  "words": 55616
+ },
+ "the-marble-faun": {
+  "gid": "2181",
+  "title": "The Marble Faun",
+  "author": "Nathaniel Hawthorne",
+  "words": 62681
+ },
+ "the-song-of-the-lark": {
+  "gid": "44",
+  "title": "The Song of the Lark",
+  "author": "Willa Cather",
+  "words": 151113
+ },
+ "mcteague": {
+  "gid": "165",
+  "title": "McTeague",
+  "author": "Frank Norris",
+  "words": 112631
+ },
+ "the-red-badge-of-courage": {
+  "gid": "73",
+  "title": "The Red Badge of Courage",
+  "author": "Stephen Crane",
+  "words": 46094
+ },
+ "sister-carrie": {
+  "gid": "233",
+  "title": "Sister Carrie",
+  "author": "Theodore Dreiser",
+  "words": 156474
+ },
+ "maggie-a-girl-of-the-streets": {
+  "gid": "447",
+  "title": "Maggie: A Girl of the Streets",
+  "author": "Stephen Crane",
+  "words": 22725
+ },
+ "ruth": {
+  "gid": "4275",
+  "title": "Ruth",
+  "author": "Elizabeth Gaskell",
+  "words": 160780
+ },
+ "mary-barton": {
+  "gid": "2153",
+  "title": "Mary Barton",
+  "author": "Elizabeth Gaskell",
+  "words": 161787
+ },
+ "sylvia-s-lovers": {
+  "gid": "4537",
+  "title": "Sylvia's Lovers",
+  "author": "Elizabeth Gaskell",
+  "words": 190390
+ },
+ "framley-parsonage": {
+  "gid": "2860",
+  "title": "Framley Parsonage",
+  "author": "Anthony Trollope",
+  "words": 208071
+ },
+ "phineas-finn": {
+  "gid": "18000",
+  "title": "Phineas Finn",
+  "author": "Anthony Trollope",
+  "words": 261150
+ },
+ "the-small-house-at-allington": {
+  "gid": "4599",
+  "title": "The Small House at Allington",
+  "author": "Anthony Trollope",
+  "words": 257010
+ },
+ "jude-the-obscure": {
+  "gid": "153",
+  "title": "Jude the Obscure",
+  "author": "Thomas Hardy",
+  "words": 144508
+ },
+ "can-you-forgive-her": {
+  "gid": "19500",
+  "title": "Can You Forgive Her?",
+  "author": "Anthony Trollope",
+  "words": 314860
+ },
+ "the-woodlanders": {
+  "gid": "482",
+  "title": "The Woodlanders",
+  "author": "Thomas Hardy",
+  "words": 135086
+ },
+ "under-the-greenwood-tree": {
+  "gid": "2662",
+  "title": "Under the Greenwood Tree",
+  "author": "Thomas Hardy",
+  "words": 57871
+ },
+ "daniel-deronda": {
+  "gid": "7469",
+  "title": "Daniel Deronda",
+  "author": "George Eliot",
+  "words": 308875
+ },
+ "three-men-on-the-bummel": {
+  "gid": "2183",
+  "title": "Three Men on the Bummel",
+  "author": "Jerome K. Jerome",
+  "words": 67095
+ },
+ "the-club-of-queer-trades": {
+  "gid": "1696",
+  "title": "The Club of Queer Trades",
+  "author": "G. K. Chesterton",
+  "words": 44099
+ },
+ "the-man-who-was-thursday": {
+  "gid": "1695",
+  "title": "The Man Who Was Thursday",
+  "author": "G. K. Chesterton",
+  "words": 58186
+ },
+ "romola": {
+  "gid": "24020",
+  "title": "Romola",
+  "author": "George Eliot",
+  "words": 226916
+ },
+ "a-tramp-abroad": {
+  "gid": "119",
+  "title": "A Tramp Abroad",
+  "author": "Mark Twain",
+  "words": 156700
+ },
+ "roughing-it": {
+  "gid": "3177",
+  "title": "Roughing It",
+  "author": "Mark Twain",
+  "words": 167937
+ },
+ "the-school-for-scandal": {
+  "gid": "1929",
+  "title": "The School for Scandal",
+  "author": "Richard Brinsley Sheridan",
+  "words": 28904
+ },
+ "the-american-claimant": {
+  "gid": "3179",
+  "title": "The American Claimant",
+  "author": "Mark Twain",
+  "words": 64077
+ },
+ "the-gilded-age": {
+  "gid": "3178",
+  "title": "The Gilded Age",
+  "author": "Mark Twain",
+  "words": 158649
+ },
+ "she-stoops-to-conquer": {
+  "gid": "383",
+  "title": "She Stoops to Conquer",
+  "author": "Oliver Goldsmith",
+  "words": 22805
+ },
+ "the-coming-race": {
+  "gid": "1951",
+  "title": "The Coming Race",
+  "author": "Edward Bulwer-Lytton",
+  "words": 52506
+ },
+ "as-you-like-it": {
+  "gid": "1523",
+  "title": "As You Like It",
+  "author": "William Shakespeare",
+  "words": 23145
+ },
+ "the-last-man": {
+  "gid": "18247",
+  "title": "The Last Man",
+  "author": "Mary Shelley",
+  "words": 174621
+ },
+ "the-cricket-on-the-hearth": {
+  "gid": "678",
+  "title": "The Cricket on the Hearth",
+  "author": "Charles Dickens",
+  "words": 31481
+ },
+ "the-haunted-man-and-the-ghost-s-bargain": {
+  "gid": "644",
+  "title": "The Haunted Man and the Ghost's Bargain",
+  "author": "Charles Dickens",
+  "words": 33723
+ },
+ "the-law-and-the-lady": {
+  "gid": "1622",
+  "title": "The Law and the Lady",
+  "author": "Wilkie Collins",
+  "words": 139838
+ },
+ "the-haunted-hotel": {
+  "gid": "170",
+  "title": "The Haunted Hotel",
+  "author": "Wilkie Collins",
+  "words": 62229
+ },
+ "armadale": {
+  "gid": "1895",
+  "title": "Armadale",
+  "author": "Wilkie Collins",
+  "words": 296309
+ },
+ "no-name": {
+  "gid": "1438",
+  "title": "No Name",
+  "author": "Wilkie Collins",
+  "words": 263107
+ },
+ "basil": {
+  "gid": "4605",
+  "title": "Basil",
+  "author": "Wilkie Collins",
+  "words": 115415
+ },
+ "the-dead-secret": {
+  "gid": "43092",
+  "title": "The Dead Secret",
+  "author": "Wilkie Collins",
+  "words": 144816
+ },
+ "in-a-glass-darkly": {
+  "gid": "37172+37173+37174",
+  "title": "In a Glass Darkly",
+  "author": "J. Sheridan Le Fanu",
+  "words": 112658
+ },
+ "wylder-s-hand": {
+  "gid": "9983",
+  "title": "Wylder's Hand",
+  "author": "Sheridan Le Fanu",
+  "words": 170428
+ },
+ "the-mystery-of-the-sea": {
+  "gid": "42455",
+  "title": "The Mystery of the Sea",
+  "author": "Bram Stoker",
+  "words": 157129
+ },
+ "the-devil-s-dictionary": {
+  "gid": "972",
+  "title": "The Devil's Dictionary",
+  "author": "Ambrose Bierce",
+  "words": 60109
+ },
+ "the-three-impostors": {
+  "gid": "35517",
+  "title": "The Three Impostors",
+  "author": "Arthur Machen",
+  "words": 58864
+ },
+ "the-snake-s-pass": {
+  "gid": "68966",
+  "title": "The Snake's Pass",
+  "author": "Bram Stoker",
+  "words": 93969
+ },
+ "the-exploits-of-brigadier-gerard": {
+  "gid": "11247",
+  "title": "The Exploits of Brigadier Gerard",
+  "author": "Arthur Conan Doyle",
+  "words": 74711
+ },
+ "micah-clarke": {
+  "gid": "9504",
+  "title": "Micah Clarke",
+  "author": "Arthur Conan Doyle",
+  "words": 178221
+ },
+ "the-firm-of-girdlestone": {
+  "gid": "13152",
+  "title": "The Firm of Girdlestone",
+  "author": "Arthur Conan Doyle",
+  "words": 137374
+ },
+ "the-refugees": {
+  "gid": "11413",
+  "title": "The Refugees",
+  "author": "Arthur Conan Doyle",
+  "words": 123140
+ },
+ "the-tragedy-of-the-korosko": {
+  "gid": "12555",
+  "title": "The Tragedy of the Korosko",
+  "author": "Arthur Conan Doyle",
+  "words": 46510
+ },
+ "rodney-stone": {
+  "gid": "5148",
+  "title": "Rodney Stone",
+  "author": "Arthur Conan Doyle",
+  "words": 91116
+ },
+ "round-the-red-lamp": {
+  "gid": "423",
+  "title": "Round the Red Lamp",
+  "author": "Arthur Conan Doyle",
+  "words": 68085
+ },
+ "the-stark-munro-letters": {
+  "gid": "290",
+  "title": "The Stark Munro Letters",
+  "author": "Arthur Conan Doyle",
+  "words": 77470
+ },
+ "love-and-mr-lewisham": {
+  "gid": "11640",
+  "title": "Love and Mr Lewisham",
+  "author": "H. G. Wells",
+  "words": 64836
+ },
+ "kipps": {
+  "gid": "39162",
+  "title": "Kipps",
+  "author": "H. G. Wells",
+  "words": 110380
+ },
+ "the-wheels-of-chance": {
+  "gid": "1264",
+  "title": "The Wheels of Chance",
+  "author": "H. G. Wells",
+  "words": 55571
+ },
+ "the-history-of-mr-polly": {
+  "gid": "7308",
+  "title": "The History of Mr Polly",
+  "author": "H. G. Wells",
+  "words": 68650
+ },
+ "ann-veronica": {
+  "gid": "524",
+  "title": "Ann Veronica",
+  "author": "H. G. Wells",
+  "words": 96141
+ },
+ "round-the-moon": {
+  "gid": "83",
+  "title": "Round the Moon",
+  "author": "Jules Verne",
+  "words": 91500
+ },
+ "the-wonderful-visit": {
+  "gid": "33913",
+  "title": "The Wonderful Visit",
+  "author": "H. G. Wells",
+  "words": 38345
+ },
+ "tono-bungay": {
+  "gid": "718",
+  "title": "Tono-Bungay",
+  "author": "H. G. Wells",
+  "words": 133677
+ },
+ "the-fur-country": {
+  "gid": "8991",
+  "title": "The Fur Country",
+  "author": "Jules Verne",
+  "words": 126533
+ },
+ "facing-the-flag": {
+  "gid": "11556",
+  "title": "Facing the Flag",
+  "author": "Jules Verne",
+  "words": 56539
+ },
+ "dick-sand-a-captain-at-fifteen": {
+  "gid": "12051",
+  "title": "Dick Sand, A Captain at Fifteen",
+  "author": "Jules Verne",
+  "words": 119555
+ },
+ "the-adventures-of-captain-hatteras": {
+  "gid": "29413",
+  "title": "The Adventures of Captain Hatteras",
+  "author": "Jules Verne",
+  "words": 133765
+ },
+ "the-regent-s-daughter": {
+  "gid": "27384",
+  "title": "The Regent's Daughter",
+  "author": "Alexandre Dumas",
+  "words": 85390
+ },
+ "eric-brighteyes": {
+  "gid": "2721",
+  "title": "Eric Brighteyes",
+  "author": "H. Rider Haggard",
+  "words": 108081
+ },
+ "the-queen-s-necklace": {
+  "gid": "20122",
+  "title": "The Queen's Necklace",
+  "author": "Alexandre Dumas",
+  "words": 127155
+ },
+ "the-forty-five-guardsmen": {
+  "gid": "13626",
+  "title": "The Forty-Five Guardsmen",
+  "author": "Alexandre Dumas",
+  "words": 150585
+ },
+ "the-brethren": {
+  "gid": "2762",
+  "title": "The Brethren",
+  "author": "H. Rider Haggard",
+  "words": 127798
+ },
+ "red-eve": {
+  "gid": "3094",
+  "title": "Red Eve",
+  "author": "H. Rider Haggard",
+  "words": 99523
+ },
+ "the-world-s-desire": {
+  "gid": "2763",
+  "title": "The World's Desire",
+  "author": "H. Rider Haggard",
+  "words": 86060
+ },
+ "out-of-time-s-abyss": {
+  "gid": "553",
+  "title": "Out of Time's Abyss",
+  "author": "Edgar Rice Burroughs",
+  "words": 35728
+ },
+ "the-people-that-time-forgot": {
+  "gid": "552",
+  "title": "The People That Time Forgot",
+  "author": "Edgar Rice Burroughs",
+  "words": 38312
+ },
+ "the-yellow-god": {
+  "gid": "2857",
+  "title": "The Yellow God",
+  "author": "H. Rider Haggard",
+  "words": 92437
+ },
+ "nada-the-lily": {
+  "gid": "1207",
+  "title": "Nada the Lily",
+  "author": "H. Rider Haggard",
+  "words": 117059
+ },
+ "the-beasts-of-tarzan": {
+  "gid": "85",
+  "title": "The Beasts of Tarzan",
+  "author": "Edgar Rice Burroughs",
+  "words": 63537
+ },
+ "jungle-tales-of-tarzan": {
+  "gid": "106",
+  "title": "Jungle Tales of Tarzan",
+  "author": "Edgar Rice Burroughs",
+  "words": 74140
+ },
+ "tarzan-and-the-jewels-of-opar": {
+  "gid": "92",
+  "title": "Tarzan and the Jewels of Opar",
+  "author": "Edgar Rice Burroughs",
+  "words": 66026
+ },
+ "the-chessmen-of-mars": {
+  "gid": "1153",
+  "title": "The Chessmen of Mars",
+  "author": "Edgar Rice Burroughs",
+  "words": 88253
+ },
+ "dorothy-and-the-wizard-in-oz": {
+  "gid": "22566",
+  "title": "Dorothy and the Wizard in Oz",
+  "author": "L. Frank Baum",
+  "words": 42121
+ },
+ "the-mucker": {
+  "gid": "331",
+  "title": "The Mucker",
+  "author": "Edgar Rice Burroughs",
+  "words": 122622
+ },
+ "rinkitink-in-oz": {
+  "gid": "958",
+  "title": "Rinkitink in Oz",
+  "author": "L. Frank Baum",
+  "words": 49204
+ },
+ "the-sea-fairies": {
+  "gid": "48778",
+  "title": "The Sea Fairies",
+  "author": "L. Frank Baum",
+  "words": 43241
+ },
+ "harding-s-luck": {
+  "gid": "28725",
+  "title": "Harding's Luck",
+  "author": "E. Nesbit",
+  "words": 68837
+ },
+ "the-scarecrow-of-oz": {
+  "gid": "957",
+  "title": "The Scarecrow of Oz",
+  "author": "L. Frank Baum",
+  "words": 45761
+ },
+ "the-monster-men": {
+  "gid": "96",
+  "title": "The Monster Men",
+  "author": "Edgar Rice Burroughs",
+  "words": 57654
+ },
+ "the-wonderful-garden": {
+  "gid": "52907",
+  "title": "The Wonderful Garden",
+  "author": "E. Nesbit",
+  "words": 70011
+ },
+ "the-new-treasure-seekers": {
+  "gid": "25496",
+  "title": "The New Treasure Seekers",
+  "author": "E. Nesbit",
+  "words": 67644
+ },
+ "wet-magic": {
+  "gid": "50361",
+  "title": "Wet Magic",
+  "author": "E. Nesbit",
+  "words": 49100
+ },
+ "the-magic-world": {
+  "gid": "27903",
+  "title": "The Magic World",
+  "author": "E. Nesbit",
+  "words": 58645
+ },
+ "the-crimson-fairy-book": {
+  "gid": "2435",
+  "title": "The Crimson Fairy Book",
+  "author": "Andrew Lang",
+  "words": 97946
+ },
+ "the-orange-fairy-book": {
+  "gid": "3027",
+  "title": "The Orange Fairy Book",
+  "author": "Andrew Lang",
+  "words": 99028
+ },
+ "the-brown-fairy-book": {
+  "gid": "31201",
+  "title": "The Brown Fairy Book",
+  "author": "Andrew Lang",
+  "words": 98359
+ },
+ "the-pink-fairy-book": {
+  "gid": "5615",
+  "title": "The Pink Fairy Book",
+  "author": "Andrew Lang",
+  "words": 98573
+ },
+ "rose-in-bloom": {
+  "gid": "2804",
+  "title": "Rose in Bloom",
+  "author": "Louisa May Alcott",
+  "words": 94338
+ },
+ "under-the-lilacs": {
+  "gid": "3795",
+  "title": "Under the Lilacs",
+  "author": "Louisa May Alcott",
+  "words": 80000
+ },
+ "hospital-sketches": {
+  "gid": "3837",
+  "title": "Hospital Sketches",
+  "author": "Louisa May Alcott",
+  "words": 30268
+ },
+ "kilmeny-of-the-orchard": {
+  "gid": "5341",
+  "title": "Kilmeny of the Orchard",
+  "author": "L. M. Montgomery",
+  "words": 40222
+ },
+ "rilla-of-ingleside": {
+  "gid": "3796",
+  "title": "Rilla of Ingleside",
+  "author": "L. M. Montgomery",
+  "words": 103378
+ },
+ "pollyanna-grows-up": {
+  "gid": "6100",
+  "title": "Pollyanna Grows Up",
+  "author": "Eleanor H. Porter",
+  "words": 73419
+ },
+ "the-story-girl": {
+  "gid": "5342",
+  "title": "The Story Girl",
+  "author": "L. M. Montgomery",
+  "words": 87523
+ },
+ "freckles": {
+  "gid": "111",
+  "title": "Freckles",
+  "author": "Gene Stratton-Porter",
+  "words": 79889
+ },
+ "just-david": {
+  "gid": "440",
+  "title": "Just David",
+  "author": "Eleanor H. Porter",
+  "words": 59047
+ },
+ "the-making-of-a-marchioness": {
+  "gid": "17226",
+  "title": "The Making of a Marchioness",
+  "author": "Frances Hodgson Burnett",
+  "words": 79995
+ },
+ "diary-of-a-pilgrimage": {
+  "gid": "2024",
+  "title": "Diary of a Pilgrimage",
+  "author": "Jerome K. Jerome",
+  "words": 41574
+ },
+ "novel-notes": {
+  "gid": "2037",
+  "title": "Novel Notes",
+  "author": "Jerome K. Jerome",
+  "words": 68827
+ },
+ "the-second-thoughts-of-an-idle-fellow": {
+  "gid": "1915",
+  "title": "The Second Thoughts of an Idle Fellow",
+  "author": "Jerome K. Jerome",
+  "words": 63858
+ },
+ "sea-urchins": {
+  "gid": "21931",
+  "title": "Sea Urchins",
+  "author": "W. W. Jacobs",
+  "words": 47906
+ },
+ "night-watches": {
+  "gid": "12161",
+  "title": "Night Watches",
+  "author": "W. W. Jacobs",
+  "words": 35992
+ },
+ "many-cargoes": {
+  "gid": "5758",
+  "title": "Many Cargoes",
+  "author": "W. W. Jacobs",
+  "words": 68325
+ },
+ "the-shuttle": {
+  "gid": "506",
+  "title": "The Shuttle",
+  "author": "Frances Hodgson Burnett",
+  "words": 212676
+ },
+ "the-pothunters": {
+  "gid": "6984",
+  "title": "The Pothunters",
+  "author": "P. G. Wodehouse",
+  "words": 41198
+ },
+ "a-prefect-s-uncle": {
+  "gid": "6985",
+  "title": "A Prefect's Uncle",
+  "author": "P. G. Wodehouse",
+  "words": 42263
+ },
+ "dialstone-lane": {
+  "gid": "11976",
+  "title": "Dialstone Lane",
+  "author": "W. W. Jacobs",
+  "words": 59876
+ },
+ "the-four-million": {
+  "gid": "2776",
+  "title": "The Four Million",
+  "author": "O. Henry",
+  "words": 51933
+ },
+ "cabbages-and-kings": {
+  "gid": "2777",
+  "title": "Cabbages and Kings",
+  "author": "O. Henry",
+  "words": 63079
+ },
+ "heart-of-the-west": {
+  "gid": "1725",
+  "title": "Heart of the West",
+  "author": "O. Henry",
+  "words": 77731
+ },
+ "options": {
+  "gid": "1583",
+  "title": "Options",
+  "author": "O. Henry",
+  "words": 63623
+ },
+ "the-trimmed-lamp": {
+  "gid": "3707",
+  "title": "The Trimmed Lamp",
+  "author": "O. Henry",
+  "words": 56757
+ },
+ "roads-of-destiny": {
+  "gid": "1646",
+  "title": "Roads of Destiny",
+  "author": "O. Henry",
+  "words": 96708
+ },
+ "the-gentle-grafter": {
+  "gid": "1805",
+  "title": "The Gentle Grafter",
+  "author": "O. Henry",
+  "words": 43737
+ },
+ "whirligigs": {
+  "gid": "1595",
+  "title": "Whirligigs",
+  "author": "O. Henry",
+  "words": 75124
+ },
+ "personal-recollections-of-joan-of-arc": {
+  "gid": "2874",
+  "title": "Personal Recollections of Joan of Arc",
+  "author": "Mark Twain",
+  "words": 79544
+ },
+ "tom-sawyer-abroad": {
+  "gid": "91",
+  "title": "Tom Sawyer Abroad",
+  "author": "Mark Twain",
+  "words": 33729
+ },
+ "following-the-equator": {
+  "gid": "2895",
+  "title": "Following the Equator",
+  "author": "Mark Twain",
+  "words": 187733
+ },
+ "tom-sawyer-detective": {
+  "gid": "93",
+  "title": "Tom Sawyer Detective",
+  "author": "Mark Twain",
+  "words": 23136
+ },
+ "hedda-gabler": {
+  "gid": "4093",
+  "title": "Hedda Gabler",
+  "author": "Henrik Ibsen",
+  "words": 29887
+ },
+ "ghosts": {
+  "gid": "8121",
+  "title": "Ghosts",
+  "author": "Henrik Ibsen",
+  "words": 24257
+ },
+ "peer-gynt": {
+  "gid": "63364",
+  "title": "Peer Gynt",
+  "author": "Henrik Ibsen",
+  "words": 104919
+ },
+ "an-enemy-of-the-people": {
+  "gid": "2446",
+  "title": "An Enemy of the People",
+  "author": "Henrik Ibsen",
+  "words": 31722
+ },
+ "major-barbara": {
+  "gid": "3790",
+  "title": "Major Barbara",
+  "author": "George Bernard Shaw",
+  "words": 32614
+ },
+ "saint-joan": {
+  "gid": "76323",
+  "title": "Saint Joan",
+  "author": "George Bernard Shaw",
+  "words": 57088
+ },
+ "man-and-superman": {
+  "gid": "3328",
+  "title": "Man and Superman",
+  "author": "George Bernard Shaw",
+  "words": 68765
+ },
+ "arms-and-the-man": {
+  "gid": "3618",
+  "title": "Arms and the Man",
+  "author": "George Bernard Shaw",
+  "words": 24603
+ },
+ "candida": {
+  "gid": "4023",
+  "title": "Candida",
+  "author": "George Bernard Shaw",
+  "words": 22559
+ },
+ "the-miser": {
+  "gid": "6923",
+  "title": "The Miser",
+  "author": "Moliere",
+  "words": 22452
+ },
+ "faust": {
+  "gid": "2229",
+  "title": "Faust",
+  "author": "Goethe",
+  "words": 30658
+ },
+ "the-imaginary-invalid": {
+  "gid": "9070",
+  "title": "The Imaginary Invalid",
+  "author": "Moliere",
+  "words": 21850
+ },
+ "greenmantle": {
+  "gid": "559",
+  "title": "Greenmantle",
+  "author": "John Buchan",
+  "words": 98709
+ },
+ "mr-standfast": {
+  "gid": "560",
+  "title": "Mr Standfast",
+  "author": "John Buchan",
+  "words": 128241
+ },
+ "the-power-house": {
+  "gid": "57631",
+  "title": "The Power-House",
+  "author": "John Buchan",
+  "words": 32856
+ },
+ "the-old-man-in-the-corner": {
+  "gid": "10556",
+  "title": "The Old Man in the Corner",
+  "author": "Baroness Orczy",
+  "words": 69969
+ },
+ "the-league-of-the-scarlet-pimpernel": {
+  "gid": "5805",
+  "title": "The League of the Scarlet Pimpernel",
+  "author": "Baroness Orczy",
+  "words": 75370
+ },
+ "i-will-repay": {
+  "gid": "5090",
+  "title": "I Will Repay",
+  "author": "Baroness Orczy",
+  "words": 63604
+ },
+ "the-ball-and-the-cross": {
+  "gid": "5265",
+  "title": "The Ball and the Cross",
+  "author": "G. K. Chesterton",
+  "words": 79543
+ },
+ "a-child-of-the-jago": {
+  "gid": "36958",
+  "title": "A Child of the Jago",
+  "author": "Arthur Morrison",
+  "words": 62162
+ },
+ "manalive": {
+  "gid": "1718",
+  "title": "Manalive",
+  "author": "G. K. Chesterton",
+  "words": 57768
+ },
+ "the-hole-in-the-wall": {
+  "gid": "34538",
+  "title": "The Hole in the Wall",
+  "author": "Arthur Morrison",
+  "words": 63878
+ },
+ "the-daffodil-mystery": {
+  "gid": "20912",
+  "title": "The Daffodil Mystery",
+  "author": "Edgar Wallace",
+  "words": 68301
+ },
+ "that-affair-next-door": {
+  "gid": "21617",
+  "title": "That Affair Next Door",
+  "author": "Anna Katharine Green",
+  "words": 104946
+ },
+ "lost-man-s-lane": {
+  "gid": "33305",
+  "title": "Lost Man's Lane",
+  "author": "Anna Katharine Green",
+  "words": 93307
+ },
+ "the-great-impersonation": {
+  "gid": "5815",
+  "title": "The Great Impersonation",
+  "author": "E. Phillips Oppenheim",
+  "words": 75409
+ },
+ "the-wood-beyond-the-world": {
+  "gid": "3055",
+  "title": "The Wood Beyond the World",
+  "author": "William Morris",
+  "words": 49976
+ },
+ "the-mysterious-mr-sabin": {
+  "gid": "35661",
+  "title": "The Mysterious Mr. Sabin",
+  "author": "E. Phillips Oppenheim",
+  "words": 111322
+ },
+ "the-well-at-the-world-s-end": {
+  "gid": "169",
+  "title": "The Well at the World's End",
+  "author": "William Morris",
+  "words": 225427
+ },
+ "a-dreamer-s-tales": {
+  "gid": "8129",
+  "title": "A Dreamer's Tales",
+  "author": "Lord Dunsany",
+  "words": 36679
+ },
+ "the-house-of-the-wolfings": {
+  "gid": "2885",
+  "title": "The House of the Wolfings",
+  "author": "William Morris",
+  "words": 84971
+ },
+ "the-golden-age": {
+  "gid": "291",
+  "title": "The Golden Age",
+  "author": "Kenneth Grahame",
+  "words": 35883
+ },
+ "dream-days": {
+  "gid": "270",
+  "title": "Dream Days",
+  "author": "Kenneth Grahame",
+  "words": 38063
+ },
+ "the-book-of-wonder": {
+  "gid": "7477",
+  "title": "The Book of Wonder",
+  "author": "Lord Dunsany",
+  "words": 22854
+ },
+ "sylvie-and-bruno": {
+  "gid": "620",
+  "title": "Sylvie and Bruno",
+  "author": "Lewis Carroll",
+  "words": 64873
+ },
+ "excursions": {
+  "gid": "9846",
+  "title": "Excursions",
+  "author": "Henry David Thoreau",
+  "words": 71451
+ },
+ "representative-men": {
+  "gid": "6312",
+  "title": "Representative Men",
+  "author": "Ralph Waldo Emerson",
+  "words": 57888
+ },
+ "society-and-solitude": {
+  "gid": "69258",
+  "title": "Society and Solitude",
+  "author": "Ralph Waldo Emerson",
+  "words": 65352
+ },
+ "the-social-contract": {
+  "gid": "46333",
+  "title": "The Social Contract",
+  "author": "Jean-Jacques Rousseau",
+  "words": 123505
+ },
+ "confessions-of-an-english-opium-eater": {
+  "gid": "2040",
+  "title": "Confessions of an English Opium-Eater",
+  "author": "Thomas De Quincey",
+  "words": 38678
+ },
+ "sartor-resartus": {
+  "gid": "20585",
+  "title": "Sartor Resartus",
+  "author": "Thomas Carlyle",
+  "words": 178410
+ },
+ "leviathan": {
+  "gid": "3207",
+  "title": "Leviathan",
+  "author": "Thomas Hobbes",
+  "words": 213346
+ },
+ "unto-this-last": {
+  "gid": "36541",
+  "title": "Unto This Last",
+  "author": "John Ruskin",
+  "words": 120281
+ },
+ "past-and-present": {
+  "gid": "26159",
+  "title": "Past and Present",
+  "author": "Thomas Carlyle",
+  "words": 108325
+ },
+ "a-history-of-new-york": {
+  "gid": "13042",
+  "title": "A History of New York",
+  "author": "Washington Irving",
+  "words": 120092
+ },
+ "a-lady-s-life-in-the-rocky-mountains": {
+  "gid": "755",
+  "title": "A Lady's Life in the Rocky Mountains",
+  "author": "Isabella Bird",
+  "words": 73485
+ },
+ "iliad": {
+  "gid": "2199",
+  "title": "iliad",
+  "words": 152757
+ },
+ "odyssey": {
+  "gid": "1727",
+  "title": "odyssey",
+  "words": 129571
+ },
+ "antony-and-cleopatra": {
+  "gid": "1534",
+  "title": "antony-and-cleopatra",
+  "words": 26767
+ },
+ "heidi": {
+  "gid": "1448",
+  "title": "Heidi",
+  "author": "Johanna Spyri",
+  "words": 91721
+ },
+ "the-jungle": {
+  "gid": "140",
+  "title": "The Jungle",
+  "author": "Upton Sinclair",
+  "words": 149189
+ },
+ "little-men": {
+  "gid": "2788",
+  "title": "Little Men",
+  "author": "Louisa May Alcott",
+  "words": 104972
+ },
+ "kim": {
+  "gid": "2226",
+  "title": "Kim",
+  "author": "Rudyard Kipling",
+  "words": 104568
+ },
+ "the-story-of-king-arthur-and-his-knights": {
+  "gid": "60184",
+  "title": "The Story of King Arthur and His Knights",
+  "author": "Howard Pyle",
+  "words": 112612
+ },
+ "the-merry-adventures-of-robin-hood": {
+  "gid": "10148",
+  "title": "The Merry Adventures of Robin Hood",
+  "author": "Howard Pyle",
+  "words": 111122
+ },
+ "the-wealth-of-nations": {
+  "gid": "3300",
+  "title": "The Wealth of Nations",
+  "author": "Adam Smith",
+  "words": 381076
+ },
+ "the-federalist-papers": {
+  "gid": "1404",
+  "title": "The Federalist Papers",
+  "author": "Alexander Hamilton",
+  "words": 192347
+ },
+ "the-enchanted-april": {
+  "gid": "16389"
+ },
+ "the-aeneid": {
+  "gid": "228",
+  "title": "The Aeneid",
+  "author": "Virgil",
+  "words": 107551
+ },
+ "the-adventures-of-tom-sawyer": {
+  "gid": "74",
+  "title": "The Adventures of Tom Sawyer",
+  "author": "Mark Twain",
+  "words": 70800
+ },
+ "the-war-of-the-worlds": {
+  "gid": "36",
+  "title": "The War of the Worlds",
+  "author": "H. G. Wells",
+  "words": 60075
+ },
+ "the-invisible-man": {
+  "gid": "5230",
+  "title": "The Invisible Man",
+  "author": "H. G. Wells",
+  "words": 48500
+ },
+ "the-adventures-of-huckleberry-finn": {
+  "gid": "76",
+  "title": "The Adventures of Huckleberry Finn",
+  "author": "Mark Twain",
+  "words": 111085
+ },
+ "david-copperfield": {
+  "gid": "766",
+  "title": "David Copperfield",
+  "author": "Charles Dickens",
+  "words": 354826
+ },
+ "a-tale-of-two-cities": {
+  "gid": "98",
+  "title": "A Tale of Two Cities",
+  "author": "Charles Dickens",
+  "words": 135886
+ },
+ "the-tenant-of-wildfell-hall": {
+  "gid": "969",
+  "title": "The Tenant of Wildfell Hall",
+  "author": "Anne Bronte",
+  "words": 168710
+ },
+ "twenty-thousand-leagues-under-the-seas": {
+  "gid": "164",
+  "title": "Twenty Thousand Leagues Under the Seas",
+  "author": "Jules Verne",
+  "words": 104672
+ },
+ "the-island-of-doctor-moreau": {
+  "gid": "159",
+  "title": "The Island of Doctor Moreau",
+  "author": "H. G. Wells",
+  "words": 43545
+ },
+ "a-christmas-carol": {
+  "gid": "46",
+  "title": "A Christmas Carol",
+  "author": "Charles Dickens",
+  "words": 28541
+ },
+ "madame-bovary": {
+  "gid": "2413",
+  "title": "Madame Bovary",
+  "author": "Gustave Flaubert",
+  "words": 115664
+ },
+ "adam-bede": {
+  "gid": "507",
+  "title": "Adam Bede",
+  "author": "George Eliot",
+  "words": 214078
+ },
+ "germinal": {
+  "gid": "56528",
+  "title": "Germinal",
+  "author": "Emile Zola",
+  "words": 178097
+ },
+ "the-red-and-the-black": {
+  "gid": "44747",
+  "title": "The Red and the Black",
+  "author": "Stendhal",
+  "words": 193596
+ },
+ "resurrection": {
+  "gid": "1938",
+  "title": "Resurrection",
+  "author": "Leo Tolstoy",
+  "words": 173070
+ },
+ "the-charterhouse-of-parma": {
+  "gid": "66374+66375",
+  "title": "The Charterhouse of Parma",
+  "author": "Stendhal",
+  "words": 229247
+ },
+ "dead-souls": {
+  "gid": "1081",
+  "title": "Dead Souls",
+  "author": "Nikolai Gogol",
+  "words": 141950
+ },
+ "the-idiot": {
+  "gid": "2638",
+  "title": "The Idiot",
+  "author": "Fyodor Dostoevsky",
+  "words": 241545
+ },
+ "the-kreutzer-sonata": {
+  "gid": "689",
+  "title": "The Kreutzer Sonata",
+  "author": "Leo Tolstoy",
+  "words": 64107
+ },
+ "the-gambler": {
+  "gid": "2197",
+  "title": "The Gambler",
+  "author": "Fyodor Dostoevsky",
+  "words": 60303
+ },
+ "the-brothers-karamazov": {
+  "gid": "28054",
+  "title": "The Brothers Karamazov",
+  "author": "Fyodor Dostoevsky",
+  "words": 350685
+ },
+ "demons": {
+  "gid": "8117",
+  "title": "The Possessed",
+  "author": "Fyodor Dostoevsky",
+  "words": 253684
+ },
+ "eugene-onegin": {
+  "gid": "23997",
+  "title": "Eugene Onegin",
+  "author": "Alexander Pushkin",
+  "words": 39029
+ },
+ "fathers-and-sons": {
+  "gid": "47935",
+  "title": "Fathers and Sons",
+  "author": "Ivan Turgenev",
+  "words": 79729
+ },
+ "white-nights": {
+  "gid": "36034",
+  "title": "White Nights",
+  "author": "Fyodor Dostoevsky",
+  "words": 118662
+ },
+ "a-hero-of-our-time": {
+  "gid": "913",
+  "title": "A Hero of Our Time",
+  "author": "Mikhail Lermontov",
+  "words": 58937
+ },
+ "three-sisters": {
+  "gid": "7986",
+  "title": "Three Sisters",
+  "author": "Anton Chekhov",
+  "words": 67108
+ },
+ "the-sorrows-of-young-werther": {
+  "gid": "2527",
+  "title": "The Sorrows of Young Werther",
+  "author": "Johann Wolfgang von Goethe",
+  "words": 42503
+ },
+ "the-divine-comedy": {
+  "gid": "8800",
+  "title": "The Divine Comedy",
+  "author": "Dante Alighieri",
+  "words": 108629
+ },
+ "metamorphoses": {
+  "gid": "21765",
+  "title": "Metamorphoses",
+  "author": "Ovid",
+  "words": 125333
+ },
+ "the-canterbury-tales": {
+  "gid": "2383",
+  "title": "The Canterbury Tales",
+  "author": "Geoffrey Chaucer",
+  "words": 279774
+ },
+ "the-decameron": {
+  "gid": "23700",
+  "title": "The Decameron",
+  "author": "Giovanni Boccaccio",
+  "words": 307871
+ },
+ "the-pilgrims-progress": {
+  "gid": "131",
+  "title": "The Pilgrim's Progress",
+  "author": "John Bunyan",
+  "words": 58050
+ },
+ "le-morte-d-arthur": {
+  "gid": "1251",
+  "title": "Le Morte d'Arthur",
+  "author": "Thomas Malory",
+  "words": 168768
+ },
+ "paradise-lost": {
+  "gid": "20",
+  "title": "Paradise Lost",
+  "author": "John Milton",
+  "words": 80045
+ },
+ "tristram-shandy": {
+  "gid": "39270",
+  "title": "The Life and Opinions of Tristram Shandy, Gentleman",
+  "author": "Laurence Sterne",
+  "words": 194603
+ },
+ "the-man-who-laughs": {
+  "gid": "12587",
+  "title": "The Man Who Laughs",
+  "author": "Victor Hugo",
+  "words": 205370
+ },
+ "babbitt": {
+  "gid": "1156",
+  "title": "Babbitt",
+  "author": "Sinclair Lewis",
+  "words": 122700
+ },
+ "main-street": {
+  "gid": "543",
+  "title": "Main Street",
+  "author": "Sinclair Lewis",
+  "words": 166455
+ },
+ "uncle-toms-cabin": {
+  "gid": "203",
+  "title": "Uncle Tom's Cabin",
+  "author": "Harriet Beecher Stowe",
+  "words": 180865
+ },
+ "the-blue-castle": {
+  "gid": "67979",
+  "title": "The Blue Castle",
+  "author": "L. M. Montgomery",
+  "words": 68274
+ },
+ "narrative-of-the-life-of-frederick-douglass": {
+  "gid": "23",
+  "title": "Narrative of the Life of Frederick Douglass",
+  "author": "Frederick Douglass",
+  "words": 40750
+ },
+ "a-journal-of-the-plague-year": {
+  "gid": "376",
+  "title": "A Journal of the Plague Year",
+  "author": "Daniel Defoe",
+  "words": 94894
+ },
+ "the-history-of-tom-jones": {
+  "gid": "6593",
+  "title": "The History of Tom Jones, a Foundling",
+  "author": "Henry Fielding",
+  "words": 350588
+ },
+ "the-five-little-peppers": {
+  "gid": "2770",
+  "title": "Five Little Peppers and How They Grew",
+  "author": "Margaret Sidney",
+  "words": 69077
+ },
+ "medea": {
+  "gid": "35451",
+  "title": "Medea",
+  "author": "Euripides",
+  "words": 20794
+ },
+ "scaramouche": {
+  "gid": "1947",
+  "title": "Scaramouche",
+  "author": "Rafael Sabatini",
+  "words": 124653
+ },
+ "the-swiss-family-robinson": {
+  "gid": "11703",
+  "title": "The Swiss Family Robinson",
+  "author": "Johann David Wyss",
+  "words": 122653
+ }
+}

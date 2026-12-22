@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InkWell — read stories you can't put down</title>
+  <meta name="description" content="InkWell is a place to read great stories, save favourites, and tell us which books to add next.">
+  <meta name="theme-color" content="#d04200">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff5a1f'/%3E%3Cpath d='M9 22.5V10.5c2.2-1 4.6-.7 6.5.6v11c-1.9-1.3-4.3-1.6-6.5-.6zM15.5 11.1c1.9-1.3 4.3-1.6 6.5-.6v12c-2.2-1-4.6-.7-6.5.6' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/opendyslexic@5.3.0/index.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="css/styles.css?v=173">
+</head>
+<body>
+  <a class="skip-link" href="#app">Skip to main content</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#/home" aria-label="InkWell home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 22.5V10.5c2.2-1 4.6-.7 6.5.6v11c-1.9-1.3-4.3-1.6-6.5-.6zM15.5 11.1c1.9-1.3 4.3-1.6 6.5-.6v12c-2.2-1-4.6-.7-6.5.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="logo-word">InkWell</span>
+      </a>
+
+      <form class="header-search" id="search-form" role="search">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        </span>
+        <input type="search" name="q" placeholder="Search stories, authors, tags" aria-label="Search stories" autocomplete="off">
+      </form>
+
+      <nav class="main-nav" aria-label="Main">
+        <a href="#/home" data-nav="home">Home</a>
+        <a href="#/browse" data-nav="browse">Browse</a>
+        <a href="#/library" data-nav="library">Library</a>
+        <a href="#/stats" data-nav="stats" id="nav-stats" class="nav-stats" hidden>Stats</a>
+        <a href="#/signin" data-nav="account" class="nav-account"><span class="acct-dot" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5"/></svg></span><span class="acct-label">Sign in</span></a>
+        <div class="site-theme-wrap">
+          <button type="button" class="theme-toggle" id="site-theme-btn" data-action="site-theme-panel" aria-expanded="false" aria-controls="site-theme-panel" aria-label="Change site theme" title="Change site theme">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.7-1.2-2.2-1.2-3.4 0-1.2 1-1.8 2.2-1.8H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8.5" r="1"/></svg><span class="theme-toggle-label">Theme</span>
+          </button>
+          <div class="site-theme-panel" id="site-theme-panel" hidden>
+            <p class="stp-title">Site &amp; book theme</p>
+            <div class="stp-grid">
+              <button type="button" class="stp-swatch active" data-action="set-site-theme" data-theme="aurora" aria-pressed="true"><i class="stp-dot stp-aurora" aria-hidden="true"></i><span>Aurora</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="rose" aria-pressed="false"><i class="stp-dot stp-rose" aria-hidden="true"></i><span>Rose</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="mint" aria-pressed="false"><i class="stp-dot stp-mint" aria-hidden="true"></i><span>Mint</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="violet" aria-pressed="false"><i class="stp-dot stp-violet" aria-hidden="true"></i><span>Violet</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="sunset" aria-pressed="false"><i class="stp-dot stp-sunset" aria-hidden="true"></i><span>Sunset</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="ocean" aria-pressed="false"><i class="stp-dot stp-ocean" aria-hidden="true"></i><span>Ocean</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="forest" aria-pressed="false"><i class="stp-dot stp-forest" aria-hidden="true"></i><span>Forest</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="lavender" aria-pressed="false"><i class="stp-dot stp-lavender" aria-hidden="true"></i><span>Lavender</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="cocoa" aria-pressed="false"><i class="stp-dot stp-cocoa" aria-hidden="true"></i><span>Cocoa</span></button>
+              <button type="button" class="stp-swatch" data-action="set-site-theme" data-theme="noir" aria-pressed="false"><i class="stp-dot stp-noir" aria-hidden="true"></i><span>Noir</span></button>
+            </div>
+            <p class="stp-title stp-title-2">Accent colour</p>
+            <div class="stp-accents">
+              <button type="button" class="stp-accent active" data-action="set-site-accent" data-accent="default" aria-pressed="true" title="Theme default"><i class="stp-accent-dot stp-accent-default" aria-hidden="true"></i><span>Theme</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="orange" aria-pressed="false" title="Ember"><i class="stp-accent-dot" style="background:#d04200" aria-hidden="true"></i><span>Ember</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="rose" aria-pressed="false" title="Rose"><i class="stp-accent-dot" style="background:#d6336c" aria-hidden="true"></i><span>Rose</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="violet" aria-pressed="false" title="Violet"><i class="stp-accent-dot" style="background:#6d4bd8" aria-hidden="true"></i><span>Violet</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="ocean" aria-pressed="false" title="Ocean"><i class="stp-accent-dot" style="background:#1f72c9" aria-hidden="true"></i><span>Ocean</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="forest" aria-pressed="false" title="Forest"><i class="stp-accent-dot" style="background:#1f8a5b" aria-hidden="true"></i><span>Forest</span></button>
+              <button type="button" class="stp-accent" data-action="set-site-accent" data-accent="gold" aria-pressed="false" title="Gold"><i class="stp-accent-dot" style="background:#b07a12" aria-hidden="true"></i><span>Gold</span></button>
+            </div>
+            <p class="stp-title stp-title-2">Make it yours</p>
+            <div class="stp-options">
+              <button type="button" class="stp-chip active" data-action="toggle-site-glow" aria-pressed="true">Glow on</button>
+              <button type="button" class="stp-chip active" data-action="set-site-motion" data-motion="smooth" aria-pressed="true">Smooth motion</button>
+              <button type="button" class="stp-chip" data-action="set-site-motion" data-motion="calm" aria-pressed="false">Calm motion</button>
+            </div>
+            <p class="stp-title stp-title-2">More options</p>
+            <div class="stp-field">
+              <span class="stp-field-label">Font</span>
+              <div class="stp-options">
+                <button type="button" class="stp-chip active" data-action="set-site-font" data-font="default" aria-pressed="true">Signature</button>
+                <button type="button" class="stp-chip" data-action="set-site-font" data-font="classic" aria-pressed="false">Classic</button>
+                <button type="button" class="stp-chip" data-action="set-site-font" data-font="clean" aria-pressed="false">Clean</button>
+                <button type="button" class="stp-chip" data-action="set-site-font" data-font="mono" aria-pressed="false">Mono</button>
+              </div>
+            </div>
+            <div class="stp-field">
+              <span class="stp-field-label">Page width</span>
+              <div class="stp-options">
+                <button type="button" class="stp-chip active" data-action="set-site-width" data-width="comfortable" aria-pressed="true">Comfortable</button>
+                <button type="button" class="stp-chip" data-action="set-site-width" data-width="wide" aria-pressed="false">Wide</button>
+                <button type="button" class="stp-chip" data-action="set-site-width" data-width="full" aria-pressed="false">Full</button>
+              </div>
+            </div>
+            <div class="stp-field">
+              <span class="stp-field-label">Corners</span>
+              <div class="stp-options">
+                <button type="button" class="stp-chip active" data-action="set-site-corners" data-corners="round" aria-pressed="true">Round</button>
+                <button type="button" class="stp-chip" data-action="set-site-corners" data-corners="soft" aria-pressed="false">Soft</button>
+                <button type="button" class="stp-chip" data-action="set-site-corners" data-corners="sharp" aria-pressed="false">Sharp</button>
+              </div>
+            </div>
+            <p class="stp-title stp-title-2">Reading comfort</p>
+            <div class="stp-field">
+              <span class="stp-field-label">Text size</span>
+              <div class="stp-options">
+                <button type="button" class="stp-chip active" data-action="set-site-textsize" data-size="normal" aria-pressed="true">Normal</button>
+                <button type="button" class="stp-chip" data-action="set-site-textsize" data-size="large" aria-pressed="false">Large</button>
+              </div>
+            </div>
+            <div class="stp-field">
+              <span class="stp-field-label">Dyslexia-friendly font</span>
+              <div class="stp-options">
+                <button type="button" class="stp-chip" data-action="toggle-site-dyslexia" aria-pressed="false">Off</button>
+              </div>
+            </div>
+            <p class="stp-note">One theme for the site and the book. Saved in this browser.</p>
+            <button type="button" class="stp-chip" data-action="replay-tour" style="margin-top:6px">Replay welcome tour</button>
+          </div>
+        </div>
+        <a href="#/feedback" data-nav="feedback" class="nav-cta">Feedback</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-links"><a href="#/home">Home</a><a href="#/browse">Browse</a><a href="#/library">Library</a><a href="#/stats">Stats</a><a href="#/year">Year in review</a><a href="#/analytics">My data</a><a href="#/feedback">Feedback</a></p>
+    </div>
+  </footer>
+
+  <script src="js/data.js?v=124" defer></script>
+  <script src="js/data-extra.js?v=124" defer></script>
+  <script src="js/data-more.js?v=124" defer></script>
+  <script src="js/data-new-a.js?v=124" defer></script>
+  <script src="js/data-new-b.js?v=124" defer></script>
+  <!-- fabricated short books removed: real titles with non-original text -->
+  <script src="js/data-ext1.js?v=124" defer></script>
+  <script src="js/data-real.js?v=124" defer></script>
+  <script src="js/data-ext2.js?v=124" defer></script>
+  <script src="js/data-ext3.js?v=124" defer></script>
+  <script src="js/data-ext4.js?v=124" defer></script>
+  <script src="js/data-ext5.js?v=124" defer></script>
+  <script src="js/data-ext6.js?v=124" defer></script>
+  <script src="js/data-more-real.js?v=124" defer></script>
+  <script src="js/data-more-books.js?v=124" defer></script>
+  <script src="js/data-more-books-2.js?v=124" defer></script>
+  <script src="js/data-more-books-4.js?v=124" defer></script>
+  <script src="js/data-more-books-5.js?v=124" defer></script>
+  <script src="js/data-more-books-6.js?v=124" defer></script>
+  <script src="js/data-chapters.js?v=124" defer></script>
+  <script src="js/data-counts.js?v=124" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/app.js?v=182" defer></script>
+</body>
+</html>

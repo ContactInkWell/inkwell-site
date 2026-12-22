@@ -1,0 +1,1182 @@
+{
+ "sherlock-holmes": {
+  "gid": "1661",
+  "words": 104506,
+  "capped": false
+ },
+ "dracula": {
+  "gid": "345",
+  "words": 161321,
+  "capped": false
+ },
+ "moby-dick": {
+  "gid": "2701",
+  "words": 212796,
+  "capped": false
+ },
+ "pride-prejudice": {
+  "gid": "1342",
+  "words": 127360,
+  "capped": false
+ },
+ "dorian-gray": {
+  "gid": "174",
+  "words": 78979,
+  "capped": false
+ },
+ "tale-two-cities": {
+  "gid": "98",
+  "words": 135886,
+  "capped": false
+ },
+ "wuthering-heights": {
+  "gid": "768",
+  "words": 115945,
+  "capped": false
+ },
+ "jane-eyre": {
+  "gid": "1260",
+  "words": 185390,
+  "capped": false
+ },
+ "scarlet-letter": {
+  "gid": "25344",
+  "words": 83826,
+  "capped": false
+ },
+ "crime-punishment": {
+  "gid": "2554",
+  "words": 203612,
+  "capped": false
+ },
+ "anna-karenina": {
+  "gid": "1399",
+  "words": 349763,
+  "capped": false
+ },
+ "les-miserables": {
+  "gid": "135",
+  "words": 565612,
+  "capped": false
+ },
+ "twenty-leagues": {
+  "gid": "2488",
+  "words": 143868,
+  "capped": false
+ },
+ "huckleberry-finn": {
+  "gid": "76",
+  "words": 111085,
+  "capped": false
+ },
+ "secret-garden": {
+  "gid": "113",
+  "words": 80632,
+  "capped": false
+ },
+ "phantom-opera": {
+  "gid": "175",
+  "words": 85563,
+  "capped": false
+ },
+ "great-expectations": {
+  "gid": "1400",
+  "words": 184478,
+  "capped": false
+ },
+ "odyssey": {
+  "gid": "1727",
+  "words": 129571,
+  "capped": false
+ },
+ "oliver-twist": {
+  "gid": "730",
+  "words": 157969,
+  "capped": false
+ },
+ "persuasion": {
+  "gid": "105",
+  "words": 83335,
+  "capped": false
+ },
+ "emma": {
+  "gid": "158",
+  "words": 157558,
+  "capped": false
+ },
+ "monte-cristo": {
+  "gid": "1184",
+  "words": 460965,
+  "capped": false
+ },
+ "sense-sensibility": {
+  "gid": "161",
+  "words": 118860,
+  "capped": false
+ },
+ "three-musketeers": {
+  "gid": "1257",
+  "words": 229429,
+  "capped": false
+ },
+ "gulliver": {
+  "gid": "829",
+  "words": 105079,
+  "capped": false
+ },
+ "little-women": {
+  "gid": "37106",
+  "words": 192557,
+  "capped": false
+ },
+ "iliad": {
+  "gid": "2199",
+  "words": 152757,
+  "capped": false
+ },
+ "robinson-crusoe": {
+  "gid": "521",
+  "words": 120920,
+  "capped": false
+ },
+ "war-peace": {
+  "gid": "2600",
+  "words": 563286,
+  "capped": false
+ },
+ "trial": {
+  "gid": "7849",
+  "words": 83728,
+  "capped": false
+ },
+ "iron-mask": {
+  "gid": "2759",
+  "words": 173572,
+  "capped": false
+ },
+ "king-solomons-mines": {
+  "gid": "2166",
+  "words": 82213,
+  "capped": false
+ },
+ "tarzan": {
+  "gid": "78",
+  "words": 85785,
+  "capped": false
+ },
+ "karamazov": {
+  "gid": "28054",
+  "words": 350685,
+  "capped": false
+ },
+ "don-quixote": {
+  "gid": "996",
+  "words": 427246,
+  "capped": false
+ },
+ "anne-green-gables": {
+  "gid": "45",
+  "words": 102501,
+  "capped": false
+ },
+ "the-moonstone": {
+  "gid": "155",
+  "words": 194909,
+  "capped": false
+ },
+ "idiot": {
+  "gid": "2638",
+  "words": 241545,
+  "capped": false
+ },
+ "tenant-wildfell": {
+  "gid": "969",
+  "words": 168710,
+  "capped": false
+ },
+ "the-memoirs-of-sherlock-holmes": {
+  "gid": "834",
+  "words": 95486,
+  "capped": false
+ },
+ "age-innocence": {
+  "gid": "541",
+  "words": 101383,
+  "capped": false
+ },
+ "uncle-silas": {
+  "gid": "14851",
+  "words": 162992,
+  "capped": false
+ },
+ "the-house-of-the-seven-gables": {
+  "gid": "77",
+  "words": 104875,
+  "capped": false
+ },
+ "the-innocence-of-father-brown": {
+  "gid": "204",
+  "words": 78917,
+  "capped": false
+ },
+ "the-mysteries-of-udolpho": {
+  "gid": "3268",
+  "words": 290378,
+  "capped": false
+ },
+ "the-return-of-sherlock-holmes": {
+  "gid": "108",
+  "words": 112116,
+  "capped": false
+ },
+ "she": {
+  "gid": "3155",
+  "words": 112272,
+  "capped": false
+ },
+ "kidnapped": {
+  "gid": "421",
+  "words": 81903,
+  "capped": false
+ },
+ "the-black-arrow": {
+  "gid": "848",
+  "words": 79535,
+  "capped": false
+ },
+ "catriona": {
+  "gid": "589",
+  "words": 101063,
+  "capped": false
+ },
+ "the-woman-in-white": {
+  "gid": "583",
+  "words": 244765,
+  "capped": false
+ },
+ "michael-strogoff": {
+  "gid": "1842",
+  "words": 93615,
+  "capped": false
+ },
+ "the-master-of-ballantrae": {
+  "gid": "864",
+  "words": 87078,
+  "capped": false
+ },
+ "the-blue-fairy-book": {
+  "gid": "503",
+  "words": 138439,
+  "capped": false
+ },
+ "the-red-fairy-book": {
+  "gid": "540",
+  "words": 124673,
+  "capped": false
+ },
+ "erewhon": {
+  "gid": "1906",
+  "words": 84238,
+  "capped": false
+ },
+ "the-jewel-of-seven-stars": {
+  "gid": "3781",
+  "words": 89509,
+  "capped": false
+ },
+ "shirley": {
+  "gid": "30486",
+  "words": 216243,
+  "capped": false
+ },
+ "villette": {
+  "gid": "9182",
+  "words": 192551,
+  "capped": false
+ },
+ "middlemarch": {
+  "gid": "145",
+  "words": 316381,
+  "capped": false
+ },
+ "the-mill-on-the-floss": {
+  "gid": "6688",
+  "words": 206494,
+  "capped": false
+ },
+ "mansfield-park": {
+  "gid": "141",
+  "words": 159713,
+  "capped": false
+ },
+ "tess-of-the-durbervilles": {
+  "gid": "110",
+  "words": 150042,
+  "capped": false
+ },
+ "the-mayor-of-casterbridge": {
+  "gid": "143",
+  "words": 115251,
+  "capped": false
+ },
+ "a-journey-to-the-centre-of-the-earth": {
+  "gid": "18857",
+  "words": 85819,
+  "capped": false
+ },
+ "the-coral-island": {
+  "gid": "646",
+  "words": 99491,
+  "capped": false
+ },
+ "the-return-of-the-native": {
+  "gid": "122",
+  "words": 142015,
+  "capped": false
+ },
+ "the-house-of-mirth": {
+  "gid": "284",
+  "words": 129318,
+  "capped": false
+ },
+ "the-portrait-of-a-lady": {
+  "gid": "2833",
+  "words": 116833,
+  "capped": false
+ },
+ "north-and-south": {
+  "gid": "4276",
+  "words": 180830,
+  "capped": false
+ },
+ "far-from-the-madding-crowd": {
+  "gid": "107",
+  "words": 137118,
+  "capped": false
+ },
+ "moll-flanders": {
+  "gid": "370",
+  "words": 138319,
+  "capped": false
+ },
+ "vanity-fair": {
+  "gid": "599",
+  "words": 302384,
+  "capped": false
+ },
+ "the-pickwick-papers": {
+  "gid": "580",
+  "words": 300083,
+  "capped": false
+ },
+ "the-eustace-diamonds": {
+  "gid": "7381",
+  "words": 267438,
+  "capped": false
+ },
+ "the-innocents-abroad": {
+  "gid": "3176",
+  "words": 193213,
+  "capped": false
+ },
+ "life-on-the-mississippi": {
+  "gid": "245",
+  "words": 144485,
+  "capped": false
+ },
+ "walden": {
+  "gid": "205",
+  "words": 115813,
+  "capped": false
+ },
+ "on-the-origin-of-species": {
+  "gid": "1228",
+  "words": 155526,
+  "capped": false
+ },
+ "a-connecticut-yankee-in-king-arthurs-court": {
+  "gid": "86",
+  "words": 117810,
+  "capped": false
+ },
+ "the-story-of-my-life": {
+  "gid": "2397",
+  "words": 134873,
+  "capped": false
+ },
+ "a-vindication-of-the-rights-of-woman": {
+  "gid": "3420",
+  "words": 86490,
+  "capped": false
+ },
+ "the-republic": {
+  "gid": "1497",
+  "words": 216285,
+  "capped": false
+ },
+ "the-mystery-of-a-hansom-cab": {
+  "gid": "4223",
+  "words": 87923,
+  "capped": false
+ },
+ "the-leavenworth-case": {
+  "gid": "4047",
+  "words": 111297,
+  "capped": false
+ },
+ "the-eye-of-osiris": {
+  "gid": "24201",
+  "words": 94536,
+  "capped": false
+ },
+ "the-sketch-book-of-geoffrey-crayon": {
+  "gid": "2048",
+  "words": 128484,
+  "capped": false
+ },
+ "the-riddle-of-the-sands": {
+  "gid": "2360",
+  "words": 108493,
+  "capped": false
+ },
+ "the-mystery-of-edwin-drood": {
+  "gid": "564",
+  "words": 95753,
+  "capped": false
+ },
+ "the-case-book-of-sherlock-holmes": {
+  "gid": "69700",
+  "words": 82828,
+  "capped": false
+ },
+ "bleak-house": {
+  "gid": "1023",
+  "words": 353463,
+  "capped": false
+ },
+ "little-dorrit": {
+  "gid": "963",
+  "words": 337372,
+  "capped": false
+ },
+ "hard-times": {
+  "gid": "786",
+  "words": 103253,
+  "capped": false
+ },
+ "wives-and-daughters": {
+  "gid": "4274",
+  "words": 270271,
+  "capped": false
+ },
+ "the-voyage-of-the-beagle": {
+  "gid": "944",
+  "words": 205661,
+  "capped": false
+ },
+ "dombey-and-son": {
+  "gid": "821",
+  "words": 354937,
+  "capped": false
+ },
+ "the-old-curiosity-shop": {
+  "gid": "700",
+  "words": 215983,
+  "capped": false
+ },
+ "martin-chuzzlewit": {
+  "gid": "968",
+  "words": 336742,
+  "capped": false
+ },
+ "our-mutual-friend": {
+  "gid": "883",
+  "words": 325141,
+  "capped": false
+ },
+ "twenty-years-after": {
+  "gid": "1259",
+  "words": 242057,
+  "capped": false
+ },
+ "nicholas-nickleby": {
+  "gid": "967",
+  "words": 322303,
+  "capped": false
+ },
+ "the-vicomte-de-bragelonne": {
+  "gid": "2609",
+  "words": 189261,
+  "capped": false
+ },
+ "the-scarlet-pimpernel": {
+  "gid": "60",
+  "words": 85718,
+  "capped": false
+ },
+ "captain-blood": {
+  "gid": "1965",
+  "words": 113162,
+  "capped": false
+ },
+ "the-sea-wolf": {
+  "gid": "1074",
+  "words": 105655,
+  "capped": false
+ },
+ "the-wrecker": {
+  "gid": "1024",
+  "words": 138288,
+  "capped": false
+ },
+ "the-white-company": {
+  "gid": "903",
+  "words": 150984,
+  "capped": false
+ },
+ "sir-nigel": {
+  "gid": "2845",
+  "words": 130688,
+  "capped": false
+ },
+ "the-sea-hawk": {
+  "gid": "3294",
+  "words": 119322,
+  "capped": false
+ },
+ "five-weeks-in-a-balloon": {
+  "gid": "3526",
+  "words": 91714,
+  "capped": false
+ },
+ "barnaby-rudge": {
+  "gid": "917",
+  "words": 253272,
+  "capped": false
+ },
+ "in-search-of-the-castaways": {
+  "gid": "2083",
+  "words": 155828,
+  "capped": false
+ },
+ "from-the-earth-to-the-moon": {
+  "gid": "83",
+  "words": 91500,
+  "capped": false
+ },
+ "off-on-a-comet": {
+  "gid": "1353",
+  "words": 101081,
+  "capped": false
+ },
+ "ayesha-the-return-of-she": {
+  "gid": "5228",
+  "words": 116338,
+  "capped": false
+ },
+ "montezuma-s-daughter": {
+  "gid": "1848",
+  "words": 151045,
+  "capped": false
+ },
+ "the-elusive-pimpernel": {
+  "gid": "2785",
+  "words": 83453,
+  "capped": false
+ },
+ "the-mysterious-island": {
+  "gid": "1268",
+  "words": 193335,
+  "capped": false
+ },
+ "cleopatra": {
+  "gid": "2769",
+  "words": 102059,
+  "capped": false
+ },
+ "the-gods-of-mars": {
+  "gid": "64",
+  "words": 82747,
+  "capped": false
+ },
+ "the-return-of-tarzan": {
+  "gid": "81",
+  "words": 89217,
+  "capped": false
+ },
+ "the-son-of-tarzan": {
+  "gid": "90",
+  "words": 94523,
+  "capped": false
+ },
+ "the-war-in-the-air": {
+  "gid": "780",
+  "words": 97110,
+  "capped": false
+ },
+ "a-modern-utopia": {
+  "gid": "6424",
+  "words": 92828,
+  "capped": false
+ },
+ "the-people-of-the-mist": {
+  "gid": "6769",
+  "words": 145862,
+  "capped": false
+ },
+ "the-iron-heel": {
+  "gid": "1164",
+  "words": 87961,
+  "capped": false
+ },
+ "the-monk": {
+  "gid": "601",
+  "words": 137140,
+  "capped": false
+ },
+ "the-beetle": {
+  "gid": "5164",
+  "words": 110247,
+  "capped": false
+ },
+ "the-captain-of-the-polestar": {
+  "gid": "294",
+  "words": 84292,
+  "capped": false
+ },
+ "at-the-back-of-the-north-wind": {
+  "gid": "225",
+  "words": 88528,
+  "capped": false
+ },
+ "lilith": {
+  "gid": "1640",
+  "words": 93865,
+  "capped": false
+ },
+ "the-green-fairy-book": {
+  "gid": "7277",
+  "words": 118926,
+  "capped": false
+ },
+ "the-lilac-fairy-book": {
+  "gid": "3454",
+  "words": 99465,
+  "capped": false
+ },
+ "the-arabian-nights-entertainments": {
+  "gid": "128",
+  "words": 111597,
+  "capped": false
+ },
+ "the-wouldbegoods": {
+  "gid": "794",
+  "words": 78292,
+  "capped": false
+ },
+ "the-violet-fairy-book": {
+  "gid": "641",
+  "words": 102614,
+  "capped": false
+ },
+ "anne-s-house-of-dreams": {
+  "gid": "544",
+  "words": 79381,
+  "capped": false
+ },
+ "emily-of-new-moon": {
+  "gid": "61236",
+  "words": 113475,
+  "capped": false
+ },
+ "jo-s-boys": {
+  "gid": "2788",
+  "words": 104972,
+  "capped": false
+ },
+ "an-old-fashioned-girl": {
+  "gid": "2787",
+  "words": 102285,
+  "capped": false
+ },
+ "the-professor": {
+  "gid": "1028",
+  "words": 88049,
+  "capped": false
+ },
+ "the-custom-of-the-country": {
+  "gid": "11052",
+  "words": 138928,
+  "capped": false
+ },
+ "the-reef": {
+  "gid": "283",
+  "words": 96358,
+  "capped": false
+ },
+ "martin-eden": {
+  "gid": "1056",
+  "words": 138836,
+  "capped": false
+ },
+ "grimms-fairy-tales": {
+  "gid": "2591",
+  "words": 101111,
+  "capped": false
+ },
+ "anne-of-avonlea": {
+  "gid": "47",
+  "words": 91089,
+  "capped": false
+ },
+ "the-american": {
+  "gid": "39316",
+  "words": 256611,
+  "capped": false
+ },
+ "the-song-of-the-lark": {
+  "gid": "44",
+  "words": 151113,
+  "capped": false
+ },
+ "sister-carrie": {
+  "gid": "233",
+  "words": 156474,
+  "capped": false
+ },
+ "the-bostonians": {
+  "gid": "19717",
+  "words": 79059,
+  "capped": false
+ },
+ "mary-barton": {
+  "gid": "2153",
+  "words": 161787,
+  "capped": false
+ },
+ "sylvia-s-lovers": {
+  "gid": "4537",
+  "words": 190390,
+  "capped": false
+ },
+ "ruth": {
+  "gid": "4275",
+  "words": 160780,
+  "capped": false
+ },
+ "framley-parsonage": {
+  "gid": "2860",
+  "words": 208109,
+  "capped": false
+ },
+ "the-small-house-at-allington": {
+  "gid": "4599",
+  "words": 257192,
+  "capped": false
+ },
+ "the-ambassadors": {
+  "gid": "432",
+  "words": 162054,
+  "capped": false
+ },
+ "mcteague": {
+  "gid": "165",
+  "words": 112631,
+  "capped": false
+ },
+ "jude-the-obscure": {
+  "gid": "153",
+  "words": 144508,
+  "capped": false
+ },
+ "can-you-forgive-her": {
+  "gid": "19500",
+  "words": 315155,
+  "capped": false
+ },
+ "the-woodlanders": {
+  "gid": "482",
+  "words": 135086,
+  "capped": false
+ },
+ "roughing-it": {
+  "gid": "3177",
+  "words": 167937,
+  "capped": false
+ },
+ "a-tramp-abroad": {
+  "gid": "119",
+  "words": 156700,
+  "capped": false
+ },
+ "the-gilded-age": {
+  "gid": "3178",
+  "words": 158649,
+  "capped": false
+ },
+ "romola": {
+  "gid": "24020",
+  "words": 226916,
+  "capped": false
+ },
+ "the-last-man": {
+  "gid": "18247",
+  "words": 174621,
+  "capped": false
+ },
+ "daniel-deronda": {
+  "gid": "7469",
+  "words": 308875,
+  "capped": false
+ },
+ "armadale": {
+  "gid": "1895",
+  "words": 296309,
+  "capped": false
+ },
+ "the-law-and-the-lady": {
+  "gid": "1622",
+  "words": 139838,
+  "capped": false
+ },
+ "the-dead-secret": {
+  "gid": "43092",
+  "words": 144901,
+  "capped": false
+ },
+ "phineas-finn": {
+  "gid": "18000",
+  "words": 261150,
+  "capped": false
+ },
+ "no-name": {
+  "gid": "1438",
+  "words": 263107,
+  "capped": false
+ },
+ "the-mystery-of-the-sea": {
+  "gid": "42455",
+  "words": 157129,
+  "capped": false
+ },
+ "the-firm-of-girdlestone": {
+  "gid": "13152",
+  "words": 137374,
+  "capped": false
+ },
+ "micah-clarke": {
+  "gid": "9504",
+  "words": 178221,
+  "capped": false
+ },
+ "the-refugees": {
+  "gid": "11413",
+  "words": 123140,
+  "capped": false
+ },
+ "rodney-stone": {
+  "gid": "5148",
+  "words": 91116,
+  "capped": false
+ },
+ "kipps": {
+  "gid": "39162",
+  "words": 110380,
+  "capped": false
+ },
+ "tono-bungay": {
+  "gid": "718",
+  "words": 133677,
+  "capped": false
+ },
+ "ann-veronica": {
+  "gid": "524",
+  "words": 96141,
+  "capped": false
+ },
+ "round-the-moon": {
+  "gid": "83",
+  "words": 91500,
+  "capped": false
+ },
+ "basil": {
+  "gid": "4605",
+  "words": 115415,
+  "capped": false
+ },
+ "the-fur-country": {
+  "gid": "8991",
+  "words": 126533,
+  "capped": false
+ },
+ "dick-sand-a-captain-at-fifteen": {
+  "gid": "12051",
+  "words": 119555,
+  "capped": false
+ },
+ "the-queen-s-necklace": {
+  "gid": "20122",
+  "words": 127155,
+  "capped": false
+ },
+ "wylder-s-hand": {
+  "gid": "9983",
+  "words": 170428,
+  "capped": false
+ },
+ "the-snake-s-pass": {
+  "gid": "68966",
+  "words": 93969,
+  "capped": false
+ },
+ "the-forty-five-guardsmen": {
+  "gid": "13626",
+  "words": 150655,
+  "capped": false
+ },
+ "eric-brighteyes": {
+  "gid": "2721",
+  "words": 108081,
+  "capped": false
+ },
+ "nada-the-lily": {
+  "gid": "1207",
+  "words": 117059,
+  "capped": false
+ },
+ "the-brethren": {
+  "gid": "2762",
+  "words": 127798,
+  "capped": false
+ },
+ "the-regent-s-daughter": {
+  "gid": "27384",
+  "words": 85424,
+  "capped": false
+ },
+ "red-eve": {
+  "gid": "3094",
+  "words": 99523,
+  "capped": false
+ },
+ "the-world-s-desire": {
+  "gid": "2763",
+  "words": 86060,
+  "capped": false
+ },
+ "the-chessmen-of-mars": {
+  "gid": "1153",
+  "words": 88253,
+  "capped": false
+ },
+ "the-crimson-fairy-book": {
+  "gid": "2435",
+  "words": 97946,
+  "capped": false
+ },
+ "the-brown-fairy-book": {
+  "gid": "31201",
+  "words": 98750,
+  "capped": false
+ },
+ "the-orange-fairy-book": {
+  "gid": "3027",
+  "words": 99028,
+  "capped": false
+ },
+ "the-pink-fairy-book": {
+  "gid": "5615",
+  "words": 98573,
+  "capped": false
+ },
+ "rose-in-bloom": {
+  "gid": "2804",
+  "words": 94338,
+  "capped": false
+ },
+ "the-adventures-of-captain-hatteras": {
+  "gid": "29413",
+  "words": 134651,
+  "capped": false
+ },
+ "rilla-of-ingleside": {
+  "gid": "3796",
+  "words": 103378,
+  "capped": false
+ },
+ "the-story-girl": {
+  "gid": "5342",
+  "words": 87523,
+  "capped": false
+ },
+ "freckles": {
+  "gid": "111",
+  "words": 81940,
+  "capped": false
+ },
+ "the-mucker": {
+  "gid": "331",
+  "words": 122622,
+  "capped": false
+ },
+ "the-shuttle": {
+  "gid": "506",
+  "words": 212676,
+  "capped": false
+ },
+ "the-making-of-a-marchioness": {
+  "gid": "17226",
+  "words": 82210,
+  "capped": false
+ },
+ "roads-of-destiny": {
+  "gid": "1646",
+  "words": 96721,
+  "capped": false
+ },
+ "under-the-lilacs": {
+  "gid": "3795",
+  "words": 81573,
+  "capped": false
+ },
+ "following-the-equator": {
+  "gid": "2895",
+  "words": 187733,
+  "capped": false
+ },
+ "personal-recollections-of-joan-of-arc": {
+  "gid": "2874",
+  "words": 79544,
+  "capped": false
+ },
+ "the-yellow-god": {
+  "gid": "2857",
+  "words": 92437,
+  "capped": false
+ },
+ "peer-gynt": {
+  "gid": "63364",
+  "words": 104919,
+  "capped": false
+ },
+ "greenmantle": {
+  "gid": "559",
+  "words": 98709,
+  "capped": false
+ },
+ "mr-standfast": {
+  "gid": "560",
+  "words": 128241,
+  "capped": false
+ },
+ "the-ball-and-the-cross": {
+  "gid": "5265",
+  "words": 79543,
+  "capped": false
+ },
+ "that-affair-next-door": {
+  "gid": "21617",
+  "words": 104946,
+  "capped": false
+ },
+ "lost-man-s-lane": {
+  "gid": "33305",
+  "words": 93307,
+  "capped": false
+ },
+ "the-house-of-the-wolfings": {
+  "gid": "2885",
+  "words": 84971,
+  "capped": false
+ },
+ "the-well-at-the-world-s-end": {
+  "gid": "169",
+  "words": 225427,
+  "capped": false
+ },
+ "the-social-contract": {
+  "gid": "46333",
+  "words": 123505,
+  "capped": false
+ },
+ "leviathan": {
+  "gid": "3207",
+  "words": 213346,
+  "capped": false
+ },
+ "sartor-resartus": {
+  "gid": "1051",
+  "words": 80196,
+  "capped": false
+ },
+ "the-mysterious-mr-sabin": {
+  "gid": "35661",
+  "words": 111336,
+  "capped": false
+ },
+ "heidi": {
+  "gid": "1448",
+  "words": 91721,
+  "capped": false
+ },
+ "a-history-of-new-york": {
+  "gid": "13042",
+  "words": 120092,
+  "capped": false
+ },
+ "past-and-present": {
+  "gid": "26159",
+  "words": 108325,
+  "capped": false
+ },
+ "unto-this-last": {
+  "gid": "36541",
+  "words": 120281,
+  "capped": false
+ },
+ "the-jungle": {
+  "gid": "140",
+  "words": 149189,
+  "capped": false
+ },
+ "little-men": {
+  "gid": "2788",
+  "words": 104972,
+  "capped": false
+ },
+ "kim": {
+  "gid": "2226",
+  "words": 104568,
+  "capped": false
+ },
+ "the-story-of-king-arthur-and-his-knights": {
+  "gid": "60184",
+  "words": 115509,
+  "capped": false
+ },
+ "the-merry-adventures-of-robin-hood": {
+  "gid": "10148",
+  "words": 111122,
+  "capped": false
+ },
+ "the-wealth-of-nations": {
+  "gid": "3300",
+  "words": 381076,
+  "capped": false
+ },
+ "the-federalist-papers": {
+  "gid": "1404",
+  "words": 192347,
+  "capped": false
+ },
+ "the-enchanted-april": {
+  "gid": "16389",
+  "words": 78258,
+  "capped": false
+ },
+ "the-aeneid": {
+  "gid": "228",
+  "words": 107551,
+  "capped": false
+ }
+}

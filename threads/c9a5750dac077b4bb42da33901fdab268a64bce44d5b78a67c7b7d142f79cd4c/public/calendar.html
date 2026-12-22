@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2026 Calendar — Charles Leclerc</title>
+<meta name="description" content="The 2026 Formula 1 calendar with the next race, a glowing circuit ribbon and every grand prix weekend of the season." />
+<meta name="theme-color" content="#f4f2ec" />
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body data-header="light">
+
+<div id="site-header"></div>
+<canvas id="contours" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<main class="flow">
+
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="page-hero-grid">
+        <div>
+          <p class="eyebrow">Season 2026 — 24 rounds</p>
+          <h1 class="long"><span class="pre">the</span>Calendar</h1>
+          <p class="lede">
+            <b>Twenty-four weekends, five continents.</b> From the Albert Park season opener to the Abu Dhabi
+            finale under the lights — every date, every circuit, in order.
+          </p>
+        </div>
+        <div>
+          <div class="next-race">
+            <div class="nr-main">
+              <p class="label">Next race · Round 22</p>
+              <h2>Las Vegas<br />Grand Prix</h2>
+              <div class="nr-meta">
+                <span>19–21 November 2026</span>
+                <span>Las Vegas Strip Circuit</span>
+                <span>Night race</span>
+              </div>
+            </div>
+            <div class="nr-side">
+              <div>
+                <p class="label">Lights out in</p>
+                <div class="countdown" data-countdown="2026-11-22T04:00:00Z">
+                  <div class="cd-unit"><b data-d>00</b><span>days</span></div>
+                  <div class="cd-unit"><b data-h>00</b><span>hrs</span></div>
+                  <div class="cd-unit"><b data-m>00</b><span>min</span></div>
+                  <div class="cd-unit"><b data-s>00</b><span>sec</span></div>
+                </div>
+              </div>
+              <p style="font-size:.72rem;color:rgba(244,242,236,.55);letter-spacing:.02em">All times local to the circuit. Session schedule subject to change.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACK VISUAL -->
+  <section class="section tight">
+    <div class="wrap">
+      <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:20px">
+        <div>
+          <p class="eyebrow">Circuit focus</p>
+          <h2 style="font-size:var(--fs-head);letter-spacing:-.04em;text-transform:uppercase;line-height:1.02;margin-top:12px">Monaco, at home</h2>
+        </div>
+        <span class="label">Round 08 · 5–7 June</span>
+      </div>
+      <div class="track-visual reveal">
+        <div class="tv-head"><span>Circuit de Monaco · Monte Carlo</span><span>3.337 km · 19 corners · 78 laps</span></div>
+        <div style="perspective:1200px;overflow:hidden">
+          <svg viewBox="0 0 900 460" aria-label="Stylised 3D ribbon of the Monaco circuit" style="transform:rotateX(46deg) rotateZ(-8deg) scale(1.06);transform-origin:50% 55%">
+            <defs>
+              <linearGradient id="tglow" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#e1160c"/>
+                <stop offset=".55" stop-color="#ff3b2f"/>
+                <stop offset="1" stop-color="#8d0b06"/>
+              </linearGradient>
+              <filter id="tblur" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="10"/>
+              </filter>
+            </defs>
+            <path d="M120 350c0-30 30-44 70-44h210c40 0 70-14 96-38l74-68c20-18 24-44 8-60l-66-62c-16-16-12-40 8-50l110-22c26-6 44 10 34 34l-44 110c-8 22-4 40 16 50l84 38c28 14 30 44 4 58l-124 62c-34 18-70 26-106 26H260c-80 0-140 0-140-34Z"
+                  fill="none" stroke="#e1160c" stroke-opacity=".55" stroke-width="30" filter="url(#tblur)"/>
+            <path d="M120 350c0-30 30-44 70-44h210c40 0 70-14 96-38l74-68c20-18 24-44 8-60l-66-62c-16-16-12-40 8-50l110-22c26-6 44 10 34 34l-44 110c-8 22-4 40 16 50l84 38c28 14 30 44 4 58l-124 62c-34 18-70 26-106 26H260c-80 0-140 0-140-34Z"
+                  fill="none" stroke="url(#tglow)" stroke-width="16" stroke-linejoin="round"/>
+            <path d="M120 350c0-30 30-44 70-44h210c40 0 70-14 96-38l74-68c20-18 24-44 8-60l-66-62c-16-16-12-40 8-50l110-22c26-6 44 10 34 34l-44 110c-8 22-4 40 16 50l84 38c28 14 30 44 4 58l-124 62c-34 18-70 26-106 26H260c-80 0-140 0-140-34Z"
+                  fill="none" stroke="#ffe7e2" stroke-width="2" stroke-opacity=".9" stroke-dasharray="26 294" class="dash"/>
+            <path d="M120 350c0-30 30-44 70-44h210c40 0 70-14 96-38l74-68c20-18 24-44 8-60l-66-62c-16-16-12-40 8-50l110-22c26-6 44 10 34 34l-44 110c-8 22-4 40 16 50l84 38c28 14 30 44 4 58l-124 62c-34 18-70 26-106 26H260c-80 0-140 0-140-34Z"
+                  fill="none" stroke="#f4f2ec" stroke-opacity=".22" stroke-width="1"/>
+            <rect x="118" y="322" width="4" height="58" fill="#f4f2ec"/>
+            <circle cx="120" cy="350" r="6" fill="#f4f2ec"/>
+          </svg>
+        </div>
+        <div class="tv-foot">
+          <span>◼ Neon ribbon — race line</span>
+          <span>◻ DRS 01 · Beau Rivage</span>
+          <span>◻ DRS 02 · Tunnel exit</span>
+          <span>Start / finish</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RACE LIST -->
+  <section class="section tight">
+    <div class="wrap">
+      <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px">
+        <p class="eyebrow">All rounds</p>
+        <span class="label">2026 FIA Formula 1 World Championship</span>
+      </div>
+      <div class="cal-list reveal">
+        <div class="cal-row" data-utc="2026-03-08T04:00:00Z"><span class="cd">06–08 Mar</span><span class="cgp">Australian GP</span><span class="ccir">Albert Park, Melbourne</span><span class="cflag">R01</span></div>
+        <div class="cal-row" data-utc="2026-03-15T07:00:00Z"><span class="cd">13–15 Mar</span><span class="cgp">Chinese GP</span><span class="ccir">Shanghai International</span><span class="cflag">R02</span></div>
+        <div class="cal-row" data-utc="2026-03-29T05:00:00Z"><span class="cd">27–29 Mar</span><span class="cgp">Japanese GP</span><span class="ccir">Suzuka</span><span class="cflag">R03</span></div>
+        <div class="cal-row" data-utc="2026-04-12T15:00:00Z"><span class="cd">10–12 Apr</span><span class="cgp">Bahrain GP</span><span class="ccir">Sakhir</span><span class="cflag">R04</span></div>
+        <div class="cal-row" data-utc="2026-04-19T17:00:00Z"><span class="cd">17–19 Apr</span><span class="cgp">Saudi Arabian GP</span><span class="ccir">Jeddah Corniche</span><span class="cflag">R05</span></div>
+        <div class="cal-row" data-utc="2026-05-03T20:00:00Z"><span class="cd">01–03 May</span><span class="cgp">Miami GP</span><span class="ccir">Miami International</span><span class="cflag">R06</span></div>
+        <div class="cal-row" data-utc="2026-05-24T18:00:00Z"><span class="cd">22–24 May</span><span class="cgp">Canadian GP</span><span class="ccir">Gilles Villeneuve, Montréal</span><span class="cflag">R07</span></div>
+        <div class="cal-row" data-utc="2026-06-07T13:00:00Z"><span class="cd">05–07 Jun</span><span class="cgp">Monaco GP</span><span class="ccir">Circuit de Monaco</span><span class="cflag">R08</span></div>
+        <div class="cal-row" data-utc="2026-06-14T13:00:00Z"><span class="cd">12–14 Jun</span><span class="cgp">Spanish GP</span><span class="ccir">Barcelona-Catalunya</span><span class="cflag">R09</span></div>
+        <div class="cal-row" data-utc="2026-06-28T13:00:00Z"><span class="cd">26–28 Jun</span><span class="cgp">Austrian GP</span><span class="ccir">Red Bull Ring</span><span class="cflag">R10</span></div>
+        <div class="cal-row" data-utc="2026-07-05T14:00:00Z"><span class="cd">03–05 Jul</span><span class="cgp">British GP</span><span class="ccir">Silverstone</span><span class="cflag">R11</span></div>
+        <div class="cal-row" data-utc="2026-07-19T13:00:00Z"><span class="cd">17–19 Jul</span><span class="cgp">Belgian GP</span><span class="ccir">Spa-Francorchamps</span><span class="cflag">R12</span></div>
+        <div class="cal-row" data-utc="2026-07-26T13:00:00Z"><span class="cd">24–26 Jul</span><span class="cgp">Hungarian GP</span><span class="ccir">Hungaroring</span><span class="cflag">R13</span></div>
+        <div class="cal-row" data-utc="2026-08-23T13:00:00Z"><span class="cd">21–23 Aug</span><span class="cgp">Dutch GP</span><span class="ccir">Zandvoort</span><span class="cflag">R14</span></div>
+        <div class="cal-row" data-utc="2026-09-06T13:00:00Z"><span class="cd">04–06 Sep</span><span class="cgp">Italian GP</span><span class="ccir">Monza</span><span class="cflag">R15</span></div>
+        <div class="cal-row" data-utc="2026-09-13T13:00:00Z"><span class="cd">11–13 Sep</span><span class="cgp">Madrid GP</span><span class="ccir">Madring</span><span class="cflag">R16</span></div>
+        <div class="cal-row" data-utc="2026-09-27T11:00:00Z"><span class="cd">25–27 Sep</span><span class="cgp">Azerbaijan GP</span><span class="ccir">Baku City Circuit</span><span class="cflag">R17</span></div>
+        <div class="cal-row" data-utc="2026-10-11T12:00:00Z"><span class="cd">09–11 Oct</span><span class="cgp">Singapore GP</span><span class="ccir">Marina Bay</span><span class="cflag">R18</span></div>
+        <div class="cal-row" data-utc="2026-10-25T19:00:00Z"><span class="cd">23–25 Oct</span><span class="cgp">United States GP</span><span class="ccir">Circuit of the Americas</span><span class="cflag">R19</span></div>
+        <div class="cal-row" data-utc="2026-11-01T20:00:00Z"><span class="cd">30 Oct–01 Nov</span><span class="cgp">Mexico City GP</span><span class="ccir">Hermanos Rodríguez</span><span class="cflag">R20</span></div>
+        <div class="cal-row" data-utc="2026-11-08T17:00:00Z"><span class="cd">06–08 Nov</span><span class="cgp">São Paulo GP</span><span class="ccir">Interlagos</span><span class="cflag">R21</span></div>
+        <div class="cal-row is-next" data-utc="2026-11-22T04:00:00Z"><span class="cd">19–21 Nov</span><span class="cgp">Las Vegas GP</span><span class="ccir">Las Vegas Strip</span><span class="cflag">Next</span></div>
+        <div class="cal-row" data-utc="2026-11-29T16:00:00Z"><span class="cd">27–29 Nov</span><span class="cgp">Qatar GP</span><span class="ccir">Lusail</span><span class="cflag">R23</span></div>
+        <div class="cal-row" data-utc="2026-12-06T13:00:00Z"><span class="cd">04–06 Dec</span><span class="cgp">Abu Dhabi GP</span><span class="ccir">Yas Marina</span><span class="cflag">R24</span></div>
+      </div>
+      <p class="label" style="margin-top:18px;max-width:70ch;line-height:1.7">Dates and circuit names follow the published 2026 championship calendar. Session times are shown in UTC and may move for local scheduling.</p>
+    </div>
+  </section>
+
+  <section class="section tight on-dark">
+    <div class="wrap reveal" style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
+      <p style="font-size:clamp(1.3rem,2.6vw,2rem);letter-spacing:-.03em;line-height:1.1;max-width:26ch">
+        Then one last flight to <span style="color:var(--rosso)">Yas Marina.</span>
+      </p>
+      <a class="link-arrow" style="color:var(--cream)" href="on-track.html">Career statistics ↗</a>
+    </div>
+  </section>
+
+</main>
+
+<div id="site-footer"></div>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/calendar.js"></script>
+</body>
+</html>

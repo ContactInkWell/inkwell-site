@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6ab8"/><stop offset=".4" stop-color="#f08a9a"/><stop offset=".72" stop-color="#ffb98a"/><stop offset="1" stop-color="#ffe2b8"/></linearGradient>
+<radialGradient id="sunG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d8" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".45"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a3a" stop-opacity="0"/><stop offset="1" stop-color="#2a1a3a" stop-opacity=".86"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#sky)"/>
+
+<!-- clouds -->
+<g fill="#fff1e2" opacity=".6"><ellipse cx="110" cy="160" rx="100" ry="18"/><ellipse cx="170" cy="146" rx="58" ry="14"/><ellipse cx="470" cy="250" rx="110" ry="18"/><ellipse cx="420" cy="236" rx="56" ry="13"/><ellipse cx="260" cy="90" rx="80" ry="14"/></g>
+
+<!-- setting sun + far mountain -->
+<circle cx="360" cy="470" r="250" fill="url(#sunG)"/>
+<circle cx="360" cy="470" r="112" fill="#fff3d6"/>
+<path d="M210 560 L330 424 L398 500 L440 462 L530 560 Z" fill="#8a6aa8" opacity=".55"/>
+<path d="M330 424 L352 450 L334 466 L318 446 Z" fill="#fff3d6" opacity=".8"/>
+
+<!-- far city -->
+<g fill="#5a4a80" opacity=".7">
+<rect x="0" y="560" width="70" height="120"/><rect x="76" y="588" width="46" height="92"/><rect x="130" y="548" width="38" height="132"/>
+<rect x="420" y="574" width="56" height="106"/><rect x="484" y="544" width="44" height="136"/><rect x="536" y="582" width="64" height="98"/>
+</g>
+<g fill="#ffd9a0" opacity=".7"><rect x="18" y="586" width="10" height="12"/><rect x="42" y="604" width="10" height="12"/><rect x="140" y="576" width="10" height="12"/><rect x="498" y="570" width="10" height="14"/><rect x="516" y="602" width="10" height="12"/><rect x="560" y="606" width="10" height="12"/></g>
+
+<!-- paper airplanes + trails -->
+<g fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".7">
+<path d="M300 560 C 360 520, 430 500, 500 420"/>
+<path d="M290 520 C 230 460, 180 420, 120 360"/>
+<path d="M310 470 C 370 380, 430 320, 470 250"/>
+</g>
+<g fill="#fffaf2">
+<path d="M494 424 L540 400 L518 440 L508 424 Z" transform="rotate(-6 516 420)"/>
+<path d="M118 364 L168 344 L144 382 L134 366 Z" transform="rotate(8 142 362)"/>
+<path d="M462 256 L506 230 L486 270 L476 254 Z" transform="rotate(-10 484 250)"/>
+<path d="M226 214 L262 196 L244 228 L238 214 Z" transform="rotate(6 244 212)" opacity=".9"/>
+</g>
+
+<!-- rooftop -->
+<path d="M0 900 V760 L90 720 H600 V900 Z" fill="#2a1d44"/>
+<path d="M0 760 H600 M90 720 V760" stroke="#4a3568" stroke-width="5"/>
+<g fill="#2a1d44"><rect x="60" y="700" width="10" height="90"/><rect x="180" y="700" width="10" height="90"/><rect x="300" y="700" width="10" height="90"/><rect x="420" y="700" width="10" height="90"/><rect x="536" y="700" width="10" height="90"/><rect x="50" y="698" width="506" height="10" rx="4"/></g>
+
+<!-- girl on the rooftop, arm raised, hair in the wind -->
+<g fill="#1c1230">
+<path d="M168 700 C 160 640, 176 604, 204 596 C 232 604, 248 640, 240 700 Z"/>
+<path d="M176 690 C 160 720, 140 748, 118 764 C 150 768, 190 760, 222 764 C 208 740, 200 716, 200 690 Z" opacity=".9"/>
+<circle cx="204" cy="566" r="26"/>
+<path d="M224 548 C 254 540, 274 556, 286 584 C 264 578, 244 578, 226 584 Z"/>
+<path d="M228 600 C 250 590, 276 570, 300 532" fill="none" stroke="#1c1230" stroke-width="14" stroke-linecap="round"/>
+<path d="M186 612 C 168 630, 160 650, 164 672" fill="none" stroke="#1c1230" stroke-width="12" stroke-linecap="round"/>
+</g>
+<path d="M204 536 C 212 520, 234 520, 242 538" fill="none" stroke="#ffd9a0" stroke-width="4" opacity=".7" stroke-linecap="round"/>
+
+<!-- tiny paper plane in her hand -->
+<path d="M296 526 L326 516 L310 540 L304 528 Z" fill="#fffaf2"/>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

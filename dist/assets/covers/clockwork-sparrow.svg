@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07232b"/><stop offset=".5" stop-color="#14565a"/><stop offset=".82" stop-color="#e8935a"/><stop offset="1" stop-color="#f6b97a"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff0c8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc978" stop-opacity=".5"/><stop offset="1" stop-color="#ffc978" stop-opacity="0"/></radialGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#b86a2c"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#051418" stop-opacity="0"/><stop offset="1" stop-color="#051418" stop-opacity=".86"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#sky)"/>
+<g fill="#e8fbfb" opacity=".5"><circle cx="50" cy="70" r="1.8"/><circle cx="130" cy="40" r="1.4"/><circle cx="220" cy="96" r="1.6"/><circle cx="318" cy="52" r="2"/><circle cx="560" cy="150" r="1.5"/><circle cx="92" cy="160" r="1.4"/></g>
+
+<!-- low sun -->
+<circle cx="470" cy="520" r="190" fill="url(#sun)"/>
+<circle cx="470" cy="520" r="82" fill="#ffe2a8"/>
+
+<!-- far city skyline -->
+<g fill="#0d3a3d" opacity=".9">
+<rect x="0" y="560" width="70" height="180"/><path d="M0 560 L35 520 L70 560Z"/>
+<rect x="76" y="600" width="52" height="140"/><rect x="360" y="592" width="60" height="150"/><path d="M356 592 L390 558 L424 592Z"/>
+<rect x="430" y="560" width="52" height="180"/><rect x="492" y="600" width="66" height="140"/><path d="M488 600 L525 566 L562 600Z"/>
+<rect x="566" y="572" width="34" height="170"/>
+</g>
+
+<!-- clock tower -->
+<g>
+<rect x="112" y="300" width="84" height="440" fill="#0a2a2e"/>
+<rect x="104" y="286" width="100" height="22" rx="4" fill="#0f3a3d"/>
+<path d="M108 286 L154 236 L200 286Z" fill="#0a2a2e"/>
+<rect x="140" y="210" width="28" height="40" fill="#0f3a3d"/><path d="M132 212 L154 182 L176 212Z" fill="#0a2a2e"/>
+<circle cx="154" cy="372" r="42" fill="url(#sun)"/>
+<circle cx="154" cy="372" r="36" fill="#ffe9bc" stroke="#b86a2c" stroke-width="5"/>
+<g stroke="#3a2410" stroke-width="4" stroke-linecap="round"><path d="M154 372 V346 M154 372 L172 380"/></g>
+<g fill="#123f42"><rect x="132" y="450" width="16" height="34" rx="3"/><rect x="162" y="450" width="16" height="34" rx="3"/><rect x="132" y="520" width="16" height="34" rx="3"/><rect x="162" y="520" width="16" height="34" rx="3"/><rect x="132" y="590" width="16" height="34" rx="3"/><rect x="162" y="590" width="16" height="34" rx="3"/></g>
+</g>
+
+<!-- gears -->
+<g fill="none" stroke="#f0a35e" opacity=".85">
+<circle cx="220" cy="420" r="34" stroke-width="9" stroke-dasharray="12 9"/>
+<circle cx="220" cy="420" r="12" stroke-width="5"/>
+<circle cx="252" cy="474" r="20" stroke-width="7" stroke-dasharray="9 7"/>
+<circle cx="252" cy="474" r="6" stroke-width="4"/>
+</g>
+
+<!-- near rooftops -->
+<g fill="#061a1e">
+<path d="M0 900 V690 L70 650 L140 690 V900 Z"/>
+<path d="M400 900 V700 L470 660 L540 700 L600 676 V900 Z"/>
+<path d="M180 900 V742 L232 706 L284 742 V900 Z"/>
+<rect x="30" y="620" width="18" height="40"/><rect x="506" y="640" width="18" height="40"/>
+</g>
+<g fill="#ffd08a"><rect x="44" y="706" width="16" height="22" rx="2"/><rect x="86" y="724" width="16" height="22" rx="2" opacity=".7"/><rect x="456" y="720" width="16" height="22" rx="2"/><rect x="560" y="710" width="16" height="22" rx="2" opacity=".7"/><rect x="214" y="770" width="14" height="20" rx="2" opacity=".8"/></g>
+
+<!-- mechanical sparrow -->
+<circle cx="356" cy="300" r="150" fill="#ffcf8a" opacity=".35" filter="url(#blur)"/>
+<g transform="translate(350 300) rotate(-12)">
+<!-- wings -->
+<path d="M0 -8 C -50 -96, -130 -128, -186 -112 C -150 -76, -136 -34, -128 2 C -84 -12, -36 -12, 0 -8 Z" fill="url(#brass)" stroke="#6a3a14" stroke-width="4"/>
+<path d="M6 -10 C 34 -92, 96 -134, 150 -136 C 124 -98, 116 -50, 114 -4 C 74 -18, 38 -18, 6 -10 Z" fill="url(#brass)" stroke="#6a3a14" stroke-width="4"/>
+<g fill="none" stroke="#6a3a14" stroke-width="3.5" opacity=".65"><path d="M-16 -22 C -60 -60, -110 -86, -158 -98 M-10 -14 C -48 -40, -84 -56, -118 -62"/><path d="M22 -22 C 54 -58, 92 -88, 128 -112 M22 -14 C 46 -38, 70 -52, 92 -58"/></g>
+<!-- body -->
+<ellipse cx="0" cy="8" rx="52" ry="38" fill="url(#brass)" stroke="#6a3a14" stroke-width="4"/>
+<ellipse cx="0" cy="16" rx="30" ry="20" fill="#f6dba8" opacity=".8"/>
+<!-- head -->
+<circle cx="48" cy="-14" r="24" fill="url(#brass)" stroke="#6a3a14" stroke-width="4"/>
+<path d="M68 -18 L96 -8 L68 -2 Z" fill="#6a3a14"/>
+<circle cx="54" cy="-20" r="5" fill="#fff3c8"/><circle cx="55" cy="-20" r="2.4" fill="#2a1608"/>
+<!-- tail -->
+<path d="M-44 12 L-104 34 L-98 46 L-48 30 Z" fill="url(#brass)" stroke="#6a3a14" stroke-width="4"/>
+<!-- gear on chest -->
+<circle cx="2" cy="10" r="12" fill="none" stroke="#6a3a14" stroke-width="5" stroke-dasharray="6 4"/>
+<circle cx="2" cy="10" r="4" fill="#6a3a14"/>
+</g>
+<!-- sparks -->
+<g fill="#ffe2a0"><circle cx="200" cy="360" r="4"/><circle cx="168" cy="392" r="3"/><circle cx="136" cy="408" r="2.4"/><circle cx="240" cy="386" r="2.6"/><circle cx="106" cy="430" r="2"/></g>
+<g fill="none" stroke="#ffe2a0" stroke-width="3" opacity=".7"><path d="M150 430 l-14 16 M112 456 l-10 12 M186 418 l-6 18"/></g>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

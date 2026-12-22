@@ -1,0 +1,13 @@
+{
+  "name": "InkWell — read stories you can't put down",
+  "short_name": "InkWell",
+  "description": "Read great stories, save favourites, and track your reading.",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffaf4",
+  "theme_color": "#d04200",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="hall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0611"/><stop offset=".6" stop-color="#1c0f2b"/><stop offset="1" stop-color="#0d0816"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1026"/><stop offset="1" stop-color="#06040b"/></linearGradient>
+<linearGradient id="screenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6ff8f"/><stop offset="1" stop-color="#8fe03a"/></linearGradient>
+<radialGradient id="greenGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c6ff6e" stop-opacity=".85"/><stop offset=".5" stop-color="#8fe03a" stop-opacity=".3"/><stop offset="1" stop-color="#8fe03a" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050308" stop-opacity="0"/><stop offset="1" stop-color="#050308" stop-opacity=".86"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<rect width="600" height="900" fill="url(#hall)"/>
+
+<!-- far wall + door ajar -->
+<rect x="190" y="270" width="220" height="380" fill="#0b0714"/>
+<rect x="214" y="304" width="172" height="346" fill="#050308" stroke="#2e1c44" stroke-width="6"/>
+<path d="M386 304 L410 284 V672 L386 650 Z" fill="#b6ff5c" opacity=".55"/>
+<circle cx="372" cy="480" r="6" fill="#b6ff5c"/>
+<circle cx="392" cy="470" r="120" fill="url(#greenGlow)" filter="url(#blur)"/>
+
+<!-- walls in perspective -->
+<path d="M0 0 H600 V900 H0Z" fill="none"/>
+<path d="M0 0 L190 270 V650 L0 900 Z" fill="#120a1e" opacity=".9"/>
+<path d="M600 0 L410 270 V650 L600 900 Z" fill="#0c0716" opacity=".92"/>
+<path d="M0 0 L190 270 M600 0 L410 270" stroke="#2a1840" stroke-width="3" opacity=".7"/>
+<path d="M0 900 L190 650 L410 650 L600 900 Z" fill="url(#floor)"/>
+<path d="M190 650 H410 M0 900 L190 650 M600 900 L410 650" stroke="#2a1840" stroke-width="3" opacity=".7"/>
+
+<!-- wall frames / lamps -->
+<rect x="58" y="270" width="74" height="98" rx="4" fill="#1d1230" stroke="#33204e" stroke-width="4"/>
+<rect x="478" y="270" width="70" height="94" rx="4" fill="#170e28" stroke="#33204e" stroke-width="4"/>
+<circle cx="96" cy="170" r="12" fill="#5a3f8a" opacity=".7"/>
+<circle cx="510" cy="160" r="11" fill="#5a3f8a" opacity=".7"/>
+<circle cx="96" cy="160" r="70" fill="#6a4fa0" opacity=".16" filter="url(#blur)"/>
+
+<!-- notification dots -->
+<g fill="#b6ff5c" opacity=".8"><circle cx="260" cy="180" r="5"/><circle cx="330" cy="130" r="4"/><circle cx="372" cy="212" r="6"/><circle cx="300" cy="96" r="3"/><circle cx="420" cy="150" r="3.5"/></g>
+<g fill="#b6ff5c" opacity=".18"><circle cx="60" cy="520" r="4"/><circle cx="120" cy="470" r="3"/><circle cx="520" cy="520" r="4"/><circle cx="470" cy="460" r="3"/><circle cx="80" cy="600" r="3"/><circle cx="540" cy="600" r="3"/><circle cx="150" cy="540" r="2.5"/><circle cx="440" cy="550" r="2.5"/></g>
+
+<!-- phone on the floor -->
+<circle cx="300" cy="760" r="200" fill="url(#greenGlow)" filter="url(#blur)"/>
+<g transform="rotate(-7 300 764)">
+<rect x="228" y="664" width="144" height="224" rx="24" fill="#0b0e0a" stroke="#b6ff5c" stroke-width="5"/>
+<rect x="240" y="680" width="120" height="192" rx="14" fill="url(#screenG)"/>
+<rect x="252" y="700" width="72" height="24" rx="9" fill="#1c2a10"/>
+<rect x="276" y="734" width="74" height="24" rx="9" fill="#2c4218" opacity=".85"/>
+<rect x="252" y="768" width="60" height="22" rx="9" fill="#1c2a10"/>
+<rect x="290" y="800" width="60" height="22" rx="9" fill="#2c4218" opacity=".85"/>
+<rect x="286" y="676" width="28" height="7" rx="3.5" fill="#0b0e0a"/>
+</g>
+
+<rect y="560" width="600" height="340" fill="url(#fade)"/>
+</svg>

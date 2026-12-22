@@ -3,7 +3,7 @@
   "use strict";
 
   // Bump this when text assets change so old service-worker caches are bypassed.
-  const ASSET_VERSION = "134";
+  const ASSET_VERSION = "135";
 
   const cleanText = (s) => String(s == null ? "" : s).replace(/_/g, "");
 
@@ -3817,22 +3817,6 @@
       })();
       return;
     }
-    if (action === "cloud-resend") {
-      e.preventDefault();
-      const email = ((document.getElementById("cloud-email") || {}).value || "").trim();
-      const msg = document.getElementById("cloud-msg");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { if (msg) msg.textContent = "Please enter a valid email address."; return; }
-      if (msg) msg.textContent = "Sending…";
-      if (!sb) { if (msg) msg.textContent = "Cloud not available"; return; }
-      (async () => {
-        try {
-          const { error } = await sb.auth.resend({ type: "signup", email });
-          if (error) { if (msg) msg.textContent = error.message; return; }
-          if (msg) msg.textContent = "Confirmation email sent. Check your inbox (and spam).";
-        } catch (err) { if (msg) msg.textContent = (err && err.message) || "Failed to resend."; }
-      })();
-      return;
-    }
     if (action === "cloud-signin" || action === "cloud-signup") {
       e.preventDefault();
       const email = ((document.getElementById("cloud-email") || {}).value || "").trim();
@@ -3847,38 +3831,11 @@
         else res = await cloudSignUp(email, pw);
         if (res.error) {
           const m = String(res.error || "");
-          let text = m;
-          if (/not confirmed/i.test(m)) {
-            text = m + " — sending a new confirmation email now…";
-            if (msg) msg.textContent = text;
-            try {
-              const { error: rerr } = await sb.auth.resend({ type: "signup", email });
-              if (rerr) { if (msg) msg.textContent = m + " — could not resend: " + rerr.message; }
-              else { if (msg) msg.textContent = m + " — a new confirmation email was sent. Check your inbox (and spam)."; }
-            } catch (e) { if (msg) msg.textContent = m + " — failed to resend: " + ((e && e.message) || e); }
-            return;
-          }
-          if (/rate limit/i.test(m)) text = m + " — wait ~1 hour or set up custom SMTP in Supabase (see below).";
-          if (msg) msg.textContent = text;
+          if (msg) msg.textContent = m;
           return;
         }
         if (action === "cloud-signup") {
-          if (res.data && res.data.session) {
-            if (msg) msg.textContent = "Account created. You are signed in.";
-          } else {
-            // Email confirmation required: make sure the email actually goes out.
-            if (msg) msg.textContent = "Account created. Sending confirmation email…";
-            try {
-              const { error: rerr } = await sb.auth.resend({ type: "signup", email });
-              if (rerr) {
-                if (msg) msg.textContent = "Account created. Supabase says: " + rerr.message + " (check spam or resend below).";
-              } else {
-                if (msg) msg.textContent = "Account created. A confirmation email was sent to " + email + ". Check your inbox (and spam).";
-              }
-            } catch (e) {
-              if (msg) msg.textContent = "Account created. Check your email to confirm, then sign in here.";
-            }
-          }
+          if (msg) msg.textContent = "Account created. You are signed in.";
         } else {
           if (msg) msg.textContent = "Signed in.";
         }
@@ -5329,7 +5286,7 @@
   window.addEventListener("offline", () => toast("You are offline. Downloaded books still work."));
   window.addEventListener("online", () => toast("Back online."));
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js?v=102").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=103").catch(() => {});
   }
   // PWA install prompt
   let deferredInstall = null;

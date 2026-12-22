@@ -3,7 +3,7 @@
   "use strict";
 
   // Bump this when text assets change so old service-worker caches are bypassed.
-  const ASSET_VERSION = "135";
+  const ASSET_VERSION = "136";
 
   const cleanText = (s) => String(s == null ? "" : s).replace(/_/g, "");
 
@@ -2451,7 +2451,7 @@
   function viewSignIn() {
     const cloudCard = sb ? `<div class="card" style="margin:0 0 16px;padding:14px 16px">
       <h3 style="margin:0 0 8px;font-size:16px">Cloud sync ${state.cloudUser ? '— signed in' : ''}</h3>
-      ${state.cloudUser ? `<p class="muted" style="margin:4px 0">${esc(state.cloudUser.email)} · data syncs across devices.</p><div class="field" style="margin:8px 0"><label>New password</label><input id="cloud-newpw" type="password" placeholder="Choose your own password (6+ chars)"></div><div class="form-actions" style="margin-top:4px"><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-changepw">Change password</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signout">Sign out</button><button type="button" class="btn btn-danger btn-sm" data-action="cloud-delete">Delete account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p>` : `<div class="field"><label>Email</label><input id="cloud-email" type="email" placeholder="you@example.com"></div><div class="field"><label>Password</label><input id="cloud-password" type="password" placeholder="••••••••"></div><div class="form-actions" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" data-action="cloud-signin">Sign in</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signup">Create account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p><p class="muted" style="margin-top:4px;font-size:12px">Accounts are confirmed automatically. Create an account and you are signed in — no confirmation email needed.</p>`}
+      ${state.cloudUser ? `<p class="muted" style="margin:4px 0">${esc(state.cloudUser.email)} · data syncs across devices.</p><div class="field" style="margin:8px 0"><label>New password</label><input id="cloud-newpw" type="password" placeholder="Choose your own password (6+ chars)"></div><div class="form-actions" style="margin-top:4px"><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-changepw">Change password</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signout">Sign out</button><button type="button" class="btn btn-danger btn-sm" data-action="cloud-delete">Delete account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p>` : `<div class="field"><label>Email</label><input id="cloud-email" type="email" placeholder="you@example.com"></div><div class="field"><label>Password</label><input id="cloud-password" type="password" placeholder="••••••••"></div><div class="form-actions" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" data-action="cloud-signin">Sign in</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signup">Create account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p><p class="muted" style="margin-top:4px;font-size:12px">Create an account, then check your email and click the confirmation link to sign in.</p>`}
     </div>` : '<p class="muted">Cloud sync is not configured.</p>';
     return `<div class="container">
       <div class="page-head">
@@ -3831,10 +3831,21 @@
         else res = await cloudSignUp(email, pw);
         if (res.error) {
           const m = String(res.error || "");
+          if (/email not confirmed/i.test(m)) {
+            try { await sb.auth.resend({ type: "signup", email }); } catch (e) {}
+            if (msg) msg.textContent = "Your email is not confirmed yet. We sent a new confirmation link. Check your inbox.";
+            return;
+          }
           if (msg) msg.textContent = m;
           return;
         }
         if (action === "cloud-signup") {
+          const hasSession = !!res.data && !!res.data.session;
+          if (!hasSession) {
+            try { await sb.auth.resend({ type: "signup", email }); } catch (e) {}
+            if (msg) msg.textContent = "Account created. Check your email and click the confirmation link to sign in.";
+            return;
+          }
           if (msg) msg.textContent = "Account created. You are signed in.";
         } else {
           if (msg) msg.textContent = "Signed in.";
@@ -5286,7 +5297,7 @@
   window.addEventListener("offline", () => toast("You are offline. Downloaded books still work."));
   window.addEventListener("online", () => toast("Back online."));
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js?v=103").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=104").catch(() => {});
   }
   // PWA install prompt
   let deferredInstall = null;

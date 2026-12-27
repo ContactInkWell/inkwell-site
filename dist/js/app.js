@@ -2466,6 +2466,7 @@
   function viewReader(id, rawIdx) {
     // Free reading: never block the reader behind an account. Progress still saves locally.
     const s = findStory(id);
+    const bookGid = s ? ((window.GUTENBERG_GIDS && window.GUTENBERG_GIDS[s.id]) || s.gid || "") : "";
     if (!s || !s.chapters.length) return !window.__deferredDone ? loadingBookHTML("Fetching this book.") : viewNotFound("We couldn't find that story.");
 
     // Make sure the whole book text is loaded and split into its own chapters.
@@ -2741,6 +2742,7 @@
         </div>
         <div class="page-nav-hint" style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px">Tip: use ← → keys or swipe to turn pages.</div>
         <div class="chapter-end" aria-hidden="true">· · ·</div>
+        ${bookGid ? `<section class="reader-illustrations" id="reader-illustrations" data-gid="${esc(bookGid)}"><h2>Illustrations</h2><div class="illustrations-grid" id="illustrations-grid">Loading illustrations…</div></section>` : ""}
 
         <div class="reader-actions">
           ${voteBtn(s)}
@@ -6755,7 +6757,7 @@
     updateAccountNav();
     updatePipButtons();
     setActiveNav(page);
-    if (page === "read") { paginateBook(); renderReaderPage(); startFloatTimer(); } else { stopFloatTimer(true); }
+    if (page === "read") { paginateBook(); renderReaderPage(); startFloatTimer(); setTimeout(loadReaderIllustrations, 0); } else { stopFloatTimer(true); }
     document.body.dataset.page = page;
     document.title = title;
     if (page === "browse" && location.hash.indexOf("#/search") === 0) {
@@ -7031,6 +7033,30 @@
   }
 
   let skipScrollReset = false;
+  function loadReaderIllustrations() {
+    const sec = document.getElementById("reader-illustrations");
+    const grid = document.getElementById("illustrations-grid");
+    if (!sec || !grid) return;
+    const gid = sec.dataset.gid;
+    if (!gid) { sec.remove(); return; }
+    const cacheKey = "ill:" + gid;
+    let cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null"); } catch (e) {}
+    const show = (imgs) => {
+      if (!imgs || !imgs.length) { sec.remove(); return; }
+      grid.innerHTML = imgs.map((i) => `<figure class="ill-figure"><img src="${esc(i.url)}" alt="${esc(i.alt || "")}" loading="lazy"><figcaption>${esc(i.alt || "")}</figcaption></figure>`).join("");
+    };
+    if (cached) { show(cached); return; }
+    fetch("/api/book-images?gid=" + encodeURIComponent(gid))
+      .then((r) => r.json())
+      .then((d) => {
+        const imgs = (d && d.images) || [];
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(imgs)); } catch (e) {}
+        show(imgs);
+      })
+      .catch(() => { sec.remove(); });
+  }
+
   function render() {
     try {
     const route = parseHash();

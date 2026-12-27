@@ -13358,3 +13358,11 @@ body[data-site-theme="xmas"] .ai-chat-head {
   -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
   backdrop-filter: blur(22px) saturate(170%) !important;
 }
+
+/* Book illustrations */
+.reader-illustrations { margin: 24px 0; }
+.reader-illustrations h2 { font-size: 18px; margin-bottom: 12px; }
+.illustrations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.ill-figure { margin: 0; }
+.ill-figure img { width: 100%; height: auto; border-radius: 8px; }
+.ill-figure figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }

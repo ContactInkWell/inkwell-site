@@ -648,3 +648,10 @@
 - Stockings and other decorations moved to page edges.
 - Reading timer kept the same as before.
 - CSS v=394.
+
+## Loop 145 (Dec 28) — seed: `catalog-cleanup`
+- Removed dead Education links and 404 batch requests.
+- Load more books now adds real books; empty batches are skipped at startup too.
+- Feedback works signed out; account deletion cleans social data.
+- Phone floating buttons are 44 px.
+- app.js v=442, CSS v=395, worker.js updated.

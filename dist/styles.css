@@ -12710,7 +12710,7 @@ body.site-dark .btn-light {
   #notif-badge { top: -2px; right: -2px; }
 }
 @media (max-width: 480px) {
-  #notif-bell, #ai-chat-fab, .ai-chat-fab { width: 40px !important; height: 40px !important; }
+  #notif-bell, #ai-chat-fab, .ai-chat-fab { width: 44px !important; height: 44px !important; }
 }
 
 /* v1037 — bottom nav liquid glass */

@@ -433,6 +433,59 @@ async function fetchGutenbergText(gid) {
   return null;
 }
 
+async function fetchGutenbergImages(gid) {
+  const bases = [
+    "https://www.gutenberg.org/cache/epub/" + gid + "/pg" + gid + "-images.html",
+    "https://www.gutenberg.org/files/" + gid + "/" + gid + "-h/" + gid + "-h.htm",
+    "https://www.gutenberg.org/files/" + gid + "/" + gid + "-h.htm",
+    "https://www.gutenberg.org/cache/epub/" + gid + "/pg" + gid + ".html"
+  ];
+  for (const base of bases) {
+    try {
+      const r = await fetch(base, { headers: { "User-Agent": "Mozilla/5.0 (Inkwell library)" }, cf: { cacheTtl: 86400, cacheEverything: true } });
+      if (!r.ok) continue;
+      const html = await r.text();
+      if (!html || html.length < 500) continue;
+      const out = [];
+      const seen = new Set();
+      const re = /<img\b[^>]*>/gi;
+      let m;
+      while ((m = re.exec(html)) && out.length < 80) {
+        const tag = m[0];
+        const sm = tag.match(/src\s*=\s*["']([^"']+)["']/i);
+        if (!sm) continue;
+        let src = sm[1].trim();
+        if (!src || /^data:/i.test(src)) continue;
+        try { src = new URL(src, base).href; } catch (e) { continue; }
+        if (!/^https:\/\/www\.gutenberg\.org\//i.test(src)) continue;
+        if (/\.(svg|gif)(\?|$)/i.test(src)) continue;
+        if (/pg-logo|logo/i.test(src)) continue;
+        if (seen.has(src)) continue;
+        seen.add(src);
+        const am = tag.match(/alt\s*=\s*["']([^"']*)["']/i);
+        out.push({ url: src, alt: am ? am[1].trim() : "" });
+      }
+      if (out.length) return out;
+    } catch (e) {}
+  }
+  return [];
+}
+
+async function handleBookImages(request, env, url) {
+  const gid = String(url.searchParams.get("gid") || "").trim();
+  if (!/^\d{1,8}$/.test(gid)) return json({ images: [] }, 400);
+  const cacheKey = new Request("https://inkwell.freebuff.site/api/book-images?gid=" + gid, { method: "GET" });
+  let cache = null;
+  try { if (typeof caches !== "undefined" && caches.default) cache = caches.default; } catch (e) {}
+  if (cache) {
+    try { const hit = await cache.match(cacheKey); if (hit) return hit; } catch (e) {}
+  }
+  const images = await fetchGutenbergImages(gid);
+  const res = json({ images }, 200, { "Cache-Control": "public, max-age=604800, s-maxage=2592000" });
+  if (cache) { try { await cache.put(cacheKey, res.clone()); } catch (e) {} }
+  return res;
+}
+
 async function handleBookText(request, env, url) {
   const gid = String(url.searchParams.get("gid") || "").trim();
   if (!/^\d{1,8}$/.test(gid)) return new Response("Invalid book id.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -781,6 +834,10 @@ async function handleApi(request, env, url) {
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
       env.DB.prepare("DELETE FROM user_data WHERE user_id = ?").bind(user.id),
       env.DB.prepare("DELETE FROM email_codes WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM social_profiles WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM friend_requests WHERE from_user = ? OR to_user = ?").bind(user.id, user.id),
+      env.DB.prepare("DELETE FROM friendships WHERE a = ? OR b = ?").bind(user.id, user.id),
+      env.DB.prepare("DELETE FROM messages WHERE from_user = ? OR to_user = ?").bind(user.id, user.id),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)
     ]);
     return json({ ok: true });
@@ -869,6 +926,13 @@ export default {
         return await handleBookText(request, env, url);
       } catch (e) {
         return new Response("Could not load this book right now.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+      }
+    }
+    if (url.pathname === "/api/book-images") {
+      try {
+        return await handleBookImages(request, env, url);
+      } catch (e) {
+        return json({ images: [] }, 502);
       }
     }
     if (url.pathname === "/api/chat" && request.method === "POST") {

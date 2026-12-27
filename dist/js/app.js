@@ -2006,7 +2006,7 @@
       <div class="stage-copy">
         <p class="stage-brand"><span class="stage-dot" aria-hidden="true"></span>Inkwell · Browse</p>
         <h2><span>Pick a book.</span><span>Open a world.</span></h2>
-        <p class="stage-sub">Three books stand on the shelf. Choose one to open its story.</p>
+        <p class="stage-sub">${picks.length === 1 ? "One book stands on the shelf. Open it to start reading." : picks.length + " books stand on the shelf. Choose one to open its story."}</p>
         <p class="stage-hint">${allStories().length} books <span>·</span> ${GENRES.filter((g) => allStories().some((s) => s.genre === g)).length} genres <span>·</span> free to read</p>
       </div>
       <div class="stage-phones">${phones}</div>
@@ -4174,7 +4174,6 @@
   }
 
   function handleFeedbackSubmit(form) {
-    if (guestBlocked()) return;
     const data = new FormData(form);
     const errBox = form.querySelector(".form-error");
     const fail = (msg, field) => {
@@ -5116,8 +5115,8 @@
   /* ---------------- Events ---------------- */
 
   document.addEventListener("click", (e) => {
-    // Gated form buttons (comment, feedback, write) still respond for guests with a clear message.
-    const gatedFormBtn = e.target.closest("#comment-form button[type='submit'], #feedback-form button[type='submit'], #write-form button[type='submit']");
+    // Gated form buttons (comment, write) still respond for guests with a clear message.
+    const gatedFormBtn = e.target.closest("#comment-form button[type='submit'], #write-form button[type='submit']");
     if (gatedFormBtn && !state.cloudUser) { e.preventDefault(); toast("Sign in to access this feature."); return; }
     const el = e.target.closest("[data-action]");
     if (!el) return;
@@ -6717,19 +6716,6 @@
         }
       }
     }
-    if (page === "education" || page === "study") {
-      const info = window.__catalogInfo || {};
-      if (!info.eduLoadedOnce) {
-        setTimeout(() => {
-          try {
-            ensureEducationLoaded(() => {
-              const p0 = parseHash().parts[0] || "";
-              if (p0 === "education" || p0 === "study") { skipScrollReset = true; render(); }
-            });
-          } catch (e) {}
-        }, 40);
-      }
-    }
     if (page === "browse") {
       setTimeout(() => {
         try {
@@ -6798,54 +6784,10 @@
     }
   }
 
-  function viewEducation(params) {
+  function viewEducation() {
+    // Education books were removed because their text was unreadable. Old links land on Home.
     location.replace("#/home");
     return "";
-    const subject = params.get("subject") || "";
-    const info = window.__catalogInfo || { eduLoading: false };
-    const all = allStories().filter((s) => s.genre === "Education" && (((s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || (s.chapters && s.chapters.some((c) => c.body && c.body.trim())))));
-    let list = all;
-    if (cls) list = list.filter((s) => (s.tags || []).indexOf(cls) >= 0);
-    if (subject) list = list.filter((s) => (s.tags || []).indexOf(subject.toLowerCase()) >= 0);
-    list = list.slice().sort((a, b) => (b.reads || 0) - (a.reads || 0));
-    const classes = ["class 6", "class 7", "class 8", "class 9", "class 10", "class 11", "class 12", "college & exams"];
-    const subjects = ["Mathematics", "Physics", "Chemistry", "Biology", "Science", "Social Science", "History", "Geography", "English", "Hindi", "Economics", "Computer Science", "Commerce"];
-    const urlFor = (over) => {
-      const p = new URLSearchParams();
-      const next = Object.assign({ class: cls, subject: subject, n: params.get("n") || "" }, over);
-      Object.keys(next).forEach((k) => { if (next[k]) p.set(k, next[k]); });
-      const qs = p.toString();
-      return "#/education" + (qs ? "?" + qs : "");
-    };
-    const pageSize = 30;
-    const requested = Number(params.get("n"));
-    const shown = Math.min(list.length, Number.isFinite(requested) && requested > 0 ? Math.max(pageSize, requested) : pageSize);
-    const eduLoading = !!(info.eduLoading || !info.eduLoadedOnce);
-    return `<div class="container education-page">
-      <div class="edu-hero">
-        <p class="eyebrow">Study & reference</p>
-        <h1>Education books for every class</h1>
-        <p class="page-sub">NCERT, CBSE and other school textbooks, plus college and exam reference books. Pick a class or a subject to narrow the list.</p>
-      </div>
-      <div class="edu-filters">
-        <div class="edu-filter-row"><span class="edu-filter-label">Class</span><div class="chips">
-          <a class="chip ${!cls ? "active" : ""}" href="${urlFor({ class: "" })}${!cls ? "" : ""}">All classes</a>
-          ${classes.map((c) => `<a class="chip ${cls === c ? "active" : ""}" href="${urlFor({ class: cls === c ? "" : c })}">${c === "college & exams" ? "College & exams" : "Class " + c.replace("class ", "")}</a>`).join("")}
-        </div></div>
-        <div class="edu-filter-row"><span class="edu-filter-label">Subject</span><div class="chips">
-          <a class="chip ${!subject ? "active" : ""}" href="${urlFor({ subject: "" })}">All subjects</a>
-          ${subjects.map((s) => `<a class="chip ${subject.toLowerCase() === s.toLowerCase() ? "active" : ""}" href="${urlFor({ subject: subject.toLowerCase() === s.toLowerCase() ? "" : s })}">${esc(s)}</a>`).join("")}
-        </div></div>
-      </div>
-      <div class="results-bar">
-        <p class="results-count">${eduLoading ? "Loading study books… " : ""}<strong>${list.length}</strong> ${list.length === 1 ? "book" : "books"}${cls ? ` for <strong>${esc(cls === "college & exams" ? "college & exams" : "Class " + cls.replace("class ", ""))}</strong>` : ""}${subject ? ` in <strong>${esc(subject)}</strong>` : ""}</p>
-      </div>
-      ${list.length
-        ? `<div class="grid">${list.slice(0, shown).map((s) => cardHTML(s)).join("")}</div>
-        ${shown < list.length ? `<div class="load-more-wrap"><a class="btn btn-ghost" href="${urlFor({ n: Math.min(list.length, shown + pageSize) })}${cls || subject ? "" : ""}">Load more (${list.length - shown} remaining)</a></div>` : ""}`
-        : `<div class="empty"><h3>${eduLoading ? "Loading study books…" : "No books here yet"}</h3><p>${eduLoading ? "The study books are loading now. This takes a few seconds." : "Try another class or subject."}</p></div>`}
-      <div class="spacer-56"></div>
-    </div>`;
   }
 
   function viewAsk() {
@@ -7382,7 +7324,6 @@
       { label: "Year in Review", hint: "#/year", action: () => { location.hash = "#/year"; } },
       { label: "Account", hint: "#/signin", action: () => { location.hash = "#/signin"; } },
       { label: "Ask Inkwell (AI)", hint: "#/ask", action: () => { location.hash = "#/ask"; } },
-      { label: "Education & reference books", hint: "#/education", action: () => { location.hash = "#/education"; } },
       { label: "Friends", hint: "#/friends", action: () => { location.hash = "#/friends"; } },
       { label: "My data", hint: "#/analytics", action: () => { location.hash = "#/analytics"; } },
       { label: "Feedback", hint: "#/feedback", action: () => { location.hash = "#/feedback"; } },
@@ -7700,52 +7641,6 @@
   window.__deferredDone = false;
   const DEFERRED_DATA = [
     { src: "js/data-catalog-0.js", key: "CATALOG_BOOKS_0" },
-    { src: "js/data-catalog-1.js", key: "CATALOG_BOOKS_1" },
-    { src: "js/data-catalog-2.js", key: "CATALOG_BOOKS_2" },
-    { src: "js/data-catalog-3.js", key: "CATALOG_BOOKS_3" },
-    { src: "js/data-catalog-4.js", key: "CATALOG_BOOKS_4" },
-    { src: "js/data-catalog-5.js", key: "CATALOG_BOOKS_5" },
-    { src: "js/data-catalog-6.js", key: "CATALOG_BOOKS_6" },
-    { src: "js/data-catalog-7.js", key: "CATALOG_BOOKS_7" },
-    { src: "js/data-catalog-8.js", key: "CATALOG_BOOKS_8" },
-    { src: "js/data-catalog-9.js", key: "CATALOG_BOOKS_9" },
-    { src: "js/data-catalog-10.js", key: "CATALOG_BOOKS_10" },
-    { src: "js/data-catalog-11.js", key: "CATALOG_BOOKS_11" },
-    { src: "js/data-catalog-12.js", key: "CATALOG_BOOKS_12" },
-    { src: "js/data-catalog-13.js", key: "CATALOG_BOOKS_13" },
-    { src: "js/data-catalog-14.js", key: "CATALOG_BOOKS_14" },
-    { src: "js/data-catalog-15.js", key: "CATALOG_BOOKS_15" },
-    { src: "js/data-catalog-16.js", key: "CATALOG_BOOKS_16" },
-    { src: "js/data-catalog-17.js", key: "CATALOG_BOOKS_17" },
-    { src: "js/data-catalog-18.js", key: "CATALOG_BOOKS_18" },
-    { src: "js/data-catalog-19.js", key: "CATALOG_BOOKS_19" },
-    { src: "js/data-catalog-20.js", key: "CATALOG_BOOKS_20" },
-    { src: "js/data-catalog-21.js", key: "CATALOG_BOOKS_21" },
-    { src: "js/data-catalog-OL-30.js", key: "CATALOG_BOOKS_OL_30" },
-    { src: "js/data-catalog-OL-31.js", key: "CATALOG_BOOKS_OL_31" },
-    { src: "js/data-catalog-OL-32.js", key: "CATALOG_BOOKS_OL_32" },
-    { src: "js/data-catalog-OL-33.js", key: "CATALOG_BOOKS_OL_33" },
-    { src: "js/data-catalog-OL-34.js", key: "CATALOG_BOOKS_OL_34" },
-    { src: "js/data-catalog-OL-35.js", key: "CATALOG_BOOKS_OL_35" },
-    { src: "js/data-catalog-OL-36.js", key: "CATALOG_BOOKS_OL_36" },
-    { src: "js/data-catalog-OL-37.js", key: "CATALOG_BOOKS_OL_37" },
-    { src: "js/data-catalog-OL-38.js", key: "CATALOG_BOOKS_OL_38" },
-    { src: "js/data-catalog-OL-39.js", key: "CATALOG_BOOKS_OL_39" },
-    { src: "js/data-catalog-OL-40.js", key: "CATALOG_BOOKS_OL_40" },
-    { src: "js/data-catalog-OL-41.js", key: "CATALOG_BOOKS_OL_41" },
-    { src: "js/data-catalog-OL-42.js", key: "CATALOG_BOOKS_OL_42" },
-    { src: "js/data-catalog-OL-43.js", key: "CATALOG_BOOKS_OL_43" },
-    { src: "js/data-catalog-OL-44.js", key: "CATALOG_BOOKS_OL_44" },
-    { src: "js/data-catalog-OL-45.js", key: "CATALOG_BOOKS_OL_45" },
-    { src: "js/data-catalog-OL-46.js", key: "CATALOG_BOOKS_OL_46" },
-    { src: "js/data-catalog-OL-47.js", key: "CATALOG_BOOKS_OL_47" },
-    { src: "js/data-catalog-OL-48.js", key: "CATALOG_BOOKS_OL_48" },
-    { src: "js/data-catalog-OL-49.js", key: "CATALOG_BOOKS_OL_49" },
-    { src: "js/data-catalog-OL-50.js", key: "CATALOG_BOOKS_OL_50" },
-    { src: "js/data-catalog-OL-51.js", key: "CATALOG_BOOKS_OL_51" },
-    { src: "js/data-catalog-OL-52.js", key: "CATALOG_BOOKS_OL_52" },
-    { src: "js/data-catalog-OL-53.js", key: "CATALOG_BOOKS_OL_53" },
-    { src: "js/data-catalog-OL-54.js", key: "CATALOG_BOOKS_OL_54" },
     { src: "js/data-more-books-5.js", key: "MORE_REAL_STORIES_5" },
     { src: "js/data-more-books-6.js", key: "MORE_REAL_STORIES_6" },
     { src: "js/data-more-books-7.js", key: "MORE_REAL_STORIES_7" },
@@ -7778,8 +7673,9 @@
   ];
   // Extra 120k books (Internet Archive + Gutenberg) stay off the phone until the
   // reader asks for them on the Browse page.
-  const GENRE_FILES = { "Dark Romance": "DRM", "Humor": "HUM", "Teen Fiction": "TEE", "Thriller": "THR", "Horror": "HOR", "Mystery": "MYS", "Fantasy": "FAN", "Historical Fiction": "HIS", "Psychological Thriller": "PST", "Gaming": "GAM", "Stocks & Money": "STK", "Daily Life": "DAY" };
-  const GENRE_COUNTS = { DRM: 3, HUM: 4, TEE: 3, THR: 4, HOR: 4, MYS: 1, FAN: 1, HIS: 2, PST: 3, GAM: 6, STK: 4, DAY: 4 };
+  // Only batches that contain readable books are loaded. Empty placeholder files stay offline.
+  const GENRE_FILES = { "Stocks & Money": "STK" };
+  const GENRE_COUNTS = { STK: 1 };
   window.__genreFiles = GENRE_FILES;
   const __genreItems = {};
   Object.keys(GENRE_FILES).forEach((g) => {
@@ -7790,11 +7686,9 @@
   const EXTRA_DATA = [];
   // New genre books come first, so "Load more books" adds them first.
   Object.keys(__genreItems).forEach((g) => __genreItems[g].forEach((i) => EXTRA_DATA.push(i)));
-  for (let __ia = 1; __ia <= 33; __ia++) EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + __ia + ".js", key: "CATALOG_BOOKS_IA2_" + __ia });
-  for (let __pg = 1; __pg <= 16; __pg++) EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + __pg + ".js", key: "CATALOG_BOOKS_PG2_" + __pg });
-  for (let __edu = 1; __edu <= 11; __edu++) EXTRA_DATA.push({ src: "js/data-catalog-EDU-" + __edu + ".js", key: "CATALOG_BOOKS_EDU_" + __edu });
-  for (let __edu2 = 100; __edu2 <= 112; __edu2++) EXTRA_DATA.push({ src: "js/data-catalog-EDU-" + __edu2 + ".js", key: "CATALOG_BOOKS_EDU_" + __edu2 });
-  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false, eduLoading: false };
+  [3, 6, 13, 14, 19, 23, 24, 32].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + n + ".js", key: "CATALOG_BOOKS_IA2_" + n }));
+  [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + n + ".js", key: "CATALOG_BOOKS_PG2_" + n }));
+  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false };
   window.__genrePending = function (g) { const l = __genreItems[g]; return !!(l && l.some((i) => !i.__loaded)); };
   function loadItems(items, onAllDone) {
     let left = items.length, finished = false;
@@ -7819,7 +7713,7 @@
   // Load extra batches only when asked (Browse page button).
   function loadExtraBooks(count, cb) {
     const info = window.__catalogInfo;
-    if (!info || info.loading || info.eduLoading) return;
+    if (!info || info.loading) return;
     const batch = EXTRA_DATA.filter((i) => !i.__loaded).slice(0, count || 2);
     if (!batch.length) { if (cb) cb(); return; }
     info.loading = true;
@@ -7847,22 +7741,6 @@
     });
   }
   window.__loadGenre = ensureGenreLoaded;
-  // Education books load by themselves when the Study section opens.
-  function ensureEducationLoaded(cb) {
-    const info = window.__catalogInfo;
-    if (!info) return;
-    const batch = EXTRA_DATA.filter((i) => /^js\/data-catalog-EDU-/.test(i.src) && !i.__loaded);
-    if (!batch.length) { info.eduLoading = false; info.eduLoadedOnce = true; if (cb) cb(); return; }
-    if (info.eduLoading) return;
-    info.eduLoading = true;
-    loadItems(batch, () => {
-      info.eduLoading = false;
-      info.eduLoadedOnce = true;
-      window.__deferredDone = true;
-      if (cb) cb(); else refreshAfterDeferred(true);
-    });
-  }
-  window.__loadEducation = ensureEducationLoaded;
   let __refreshTimer = null;
   function refreshAfterDeferred(immediate) {
     if (__refreshTimer) { clearTimeout(__refreshTimer); __refreshTimer = null; }

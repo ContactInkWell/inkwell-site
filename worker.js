@@ -834,6 +834,10 @@ async function handleApi(request, env, url) {
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
       env.DB.prepare("DELETE FROM user_data WHERE user_id = ?").bind(user.id),
       env.DB.prepare("DELETE FROM email_codes WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM social_profiles WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM friend_requests WHERE from_user = ? OR to_user = ?").bind(user.id, user.id),
+      env.DB.prepare("DELETE FROM friendships WHERE a = ? OR b = ?").bind(user.id, user.id),
+      env.DB.prepare("DELETE FROM messages WHERE from_user = ? OR to_user = ?").bind(user.id, user.id),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)
     ]);
     return json({ ok: true });

@@ -856,3 +856,12 @@ EOF
 - Christmas stockings, baubles, gift and candy cane now sit on the page edges.
 - Reading timer kept exactly as before (centered glass pill).
 - CSS v=394.
+
+### Loop 145 (Dec 28)
+- Removed dead Education links and catalog requests; old links still redirect to Home.
+- Fixed Browse banner book count.
+- "Load more books" and startup now load only batches with readable books.
+- Feedback works without signing in.
+- Account deletion now removes social data.
+- Floating notification and chat buttons are 44 px on phones.
+- app.js v=442, CSS v=395, worker.js updated.

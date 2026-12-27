@@ -7823,9 +7823,13 @@
         if (!window.__deferredDone || document.querySelector(".notfound")) { skipScrollReset = true; render(); }
         return;
       }
-      if (["home", "browse", "library", "stats", "year", "education", "study"].includes(p)) {
+      if (["home", "browse", "library", "stats", "year"].includes(p)) {
         skipScrollReset = true;
         render();
+      }
+      if (["education", "study"].includes(p)) {
+        const info = window.__catalogInfo || {};
+        if (!info.eduLoading && info.eduLoadedOnce) { skipScrollReset = true; render(); }
       }
     };
     const safeRun = () => { if (!document.hidden) run(); };

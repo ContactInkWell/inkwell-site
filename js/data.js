@@ -1,45 +1,45 @@
 /* Inkwell — original demo stories. All titles, authors and text are original fiction written for this demo. */
 
 window.GENRES = [
-  "Adventure",
-  "Biography",
-  "Classics",
+  "Humor",
+  "Non-fiction",
   "Drama",
   "Fantasy",
-  "Historical Fiction",
-  "History",
-  "Horror",
-  "Humor",
-  "Mystery",
-  "Non-fiction",
-  "Philosophy",
-  "Poetry",
-  "Psychological Thriller",
-  "Romance",
   "Science Fiction",
+  "Poetry",
+  "Romance",
+  "Horror",
+  "Mystery",
+  "Adventure",
+  "Historical Fiction",
+  "Classics",
+  "History",
+  "Philosophy",
   "Teen Fiction",
-  "Thriller"
+  "Biography",
+  "Thriller",
+  "Psychological Thriller"
 ];
 
 window.GENRE_COUNTS = {
-    "Adventure": 8717,
+    "Adventure": 2616,
     "Biography": 154,
     "Classics": 381,
-    "Drama": 26537,
-    "Fantasy": 2534,
-    "Historical Fiction": 774,
+    "Drama": 4845,
+    "Fantasy": 1022,
+    "Historical Fiction": 432,
     "History": 71,
-    "Horror": 691,
-    "Humor": 4761,
-    "Mystery": 4005,
-    "Non-fiction": 28304,
+    "Horror": 261,
+    "Humor": 1279,
+    "Mystery": 1565,
+    "Non-fiction": 1564,
     "Philosophy": 63,
     "Poetry": 591,
     "Psychological Thriller": 1,
-    "Romance": 4325,
-    "Science Fiction": 5960,
+    "Romance": 1286,
+    "Science Fiction": 1508,
     "Teen Fiction": 107,
-    "Thriller": 80
+    "Thriller": 19
 };;
 
 window.MOTIFS = {

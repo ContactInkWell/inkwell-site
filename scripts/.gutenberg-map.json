@@ -2886,10 +2886,10 @@
   "words": 173070
  },
  "the-charterhouse-of-parma": {
-  "gid": "66374+66375",
+  "gid": "66374",
   "title": "The Charterhouse of Parma",
   "author": "Stendhal",
-  "words": 229247
+  "words": 120367
  },
  "dead-souls": {
   "gid": "1081",
@@ -3006,10 +3006,10 @@
   "words": 80045
  },
  "tristram-shandy": {
-  "gid": "39270",
+  "gid": "1079",
   "title": "The Life and Opinions of Tristram Shandy, Gentleman",
   "author": "Laurence Sterne",
-  "words": 194603
+  "words": 181007
  },
  "the-man-who-laughs": {
   "gid": "12587",

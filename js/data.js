@@ -17,8 +17,46 @@ window.GENRES = [
   "Dark Romance",
   "Fantasy Romance",
   "Psychological Thriller",
-  "Contemporary Romance"
+  "Contemporary Romance",
+  "Education",
+  "Gaming",
+  "Stocks & Money",
+  "Daily Life",
+  "Classics",
+  "Poetry",
+  "Philosophy",
+  "Biography",
+  "History"
 ];
+
+window.GENRE_COUNTS = {
+    "Fantasy": 6152,
+    "Romance": 6374,
+    "Science Fiction": 14061,
+    "Mystery": 8479,
+    "Thriller": 2990,
+    "Horror": 4204,
+    "Adventure": 11899,
+    "Teen Fiction": 1890,
+    "Drama": 72134,
+    "Humor": 7739,
+    "Non-fiction": 75570,
+    "Historical Fiction": 2641,
+    "Contemporary": 0,
+    "Dark Romance": 2589,
+    "Fantasy Romance": 0,
+    "Psychological Thriller": 1809,
+    "Contemporary Romance": 0,
+    "Education": 5321,
+    "Gaming": 4508,
+    "Stocks & Money": 3572,
+    "Daily Life": 3045,
+    "Poetry": 148,
+    "Classics": 32,
+    "Philosophy": 4,
+    "Biography": 11,
+    "History": 2
+};;
 
 window.MOTIFS = {
   contour:

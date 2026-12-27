@@ -5,8 +5,11 @@ Bun.serve({
     const url = new URL(req.url);
     let p = decodeURIComponent(url.pathname);
     if (p === "/") p = "/index.html";
-    const file = Bun.file("." + p);
-    if (await file.exists()) return new Response(file);
+    // Try dist/ first (deployable build output), then project root.
+    for (const base of ["./dist", "."]) {
+      const file = Bun.file(base + p);
+      if (await file.exists()) return new Response(file);
+    }
     return new Response("not found", { status: 404 });
   },
 });

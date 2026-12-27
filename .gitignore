@@ -1,7 +1,11 @@
 /freebuff-sites-build/
-/dist/
 /.freebuff/
 /.cloud-attachments/
 /node_modules/
 /tmp/
 /tmp_lib_phone.png
+# Large asset directories that exceed the 20,000 file deploy limit.
+# The deployed build uses dist/ instead of root assets/.
+/assets/
+# dist/ is the deployable build output and must be included.
+# (removed /dist/ from ignore list)

@@ -1,11 +1,14 @@
 // Inkwell service worker: offline reading support.
-const CACHE = "inkwell-v104";
+const CACHE = "inkwell-v218";
 const SHELL = [
   "/",
   "/index.html",
   "/css/styles.css",
   "/manifest.webmanifest",
-  "/assets/icon.svg"
+  "/assets/icon.svg",
+  "/assets/icon-192.png",
+  "/assets/icon-512.png",
+  "/assets/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (e) => {
@@ -26,17 +29,16 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Chapter text files: network-first so a stale/empty cached copy never blocks reading.
+  // Account API calls must always reach the network, never the cache.
+  if (url.pathname.startsWith("/api/")) return;
+  // Chapter text files: serve from cache when present, refresh in background.
   if (url.pathname.startsWith("/assets/texts/")) {
-    e.respondWith(
-      fetch(req, { cache: "no-store" }).then((res) => {
-        if (res && res.status === 200) {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, clone));
-        }
-        return res;
-      }).catch(() => caches.match(req))
-    );
+    const net = fetch(req, { cache: "no-store" }).then((res) => {
+      if (res && res.status === 200) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+      return res;
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match(req).then((cached) => cached || net));
     return;
   }
   // Covers: cache-first, fetch on miss.
@@ -52,6 +54,16 @@ self.addEventListener("fetch", (e) => {
         })
       )
     );
+    return;
+  }
+  // Versioned JS/CSS: cache-first because a new deploy changes the ?v= number.
+  if ((url.pathname.startsWith("/js/") || url.pathname.startsWith("/css/")) && url.searchParams.has("v")) {
+    const net = fetch(req).then((res) => {
+      if (res && res.status === 200) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+      return res;
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match(req).then((cached) => cached || net));
     return;
   }
   // app.js and index.html: never cache, always fetch fresh so updates load.

@@ -3,7 +3,7 @@
   "use strict";
 
   // Bump this when text assets change so old service-worker caches are bypassed.
-  const ASSET_VERSION = "136";
+  const ASSET_VERSION = "174";
 
   const cleanText = (s) => String(s == null ? "" : s).replace(/_/g, "");
 
@@ -12,22 +12,61 @@
   const SUPABASE_KEY = "sb_publishable_u_RDbtoIrI4GnHmh7OhmSQ_NDLB3poe";
   const ADMIN_EMAIL = "garg.dhruv.in@gmail.com";
   const MOTIFS = window.MOTIFS;
-  const RAW_SEED = (window.STORIES || []).concat(
-    window.EXTRA_STORIES || [],
-    window.MORE_STORIES || [],
-    window.NEW_STORIES_A || [],
-    window.NEW_STORIES_B || [],
-    window.NEW_STORIES_D || [],
-    window.NEW_STORIES_E || [],
-    window.NEW_STORIES_F || [],
-    window.REAL_STORIES || [],
-    window.MORE_REAL_STORIES || [],
-    window.MORE_REAL_STORIES_2 || [],
-    window.MORE_REAL_STORIES_3 || [],
-    window.MORE_REAL_STORIES_4 || [],
-    window.MORE_REAL_STORIES_5 || [],
-    window.MORE_REAL_STORIES_6 || []
-  ).map((s) => {
+  // Safe cover image load/error handling (avoids inline-script breakage on titles with quotes).
+  window.__coverLoad = function (img) {
+    if (!img) return;
+    if (img.naturalWidth < 40) {
+      // tiny placeholder: try OpenLibrary search for a real cover id
+      if (!img.dataset.tried || img.dataset.tried === "1") {
+        img.dataset.tried = "2";
+        var title = img.getAttribute("data-title") || "";
+        var p = img.parentElement;
+        fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(title) + "&fields=cover_i&limit=1")
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            var ci = j && j.docs && j.docs[0] && j.docs[0].cover_i;
+            if (ci) { img.style.display = ""; img.src = "https://covers.openlibrary.org/b/id/" + ci + "-L.jpg"; }
+            else { img.style.display = "none"; if (p) p.classList.add("cover-fallback"); }
+          })
+          .catch(function () { img.style.display = "none"; if (p) p.classList.add("cover-fallback"); });
+        return;
+      }
+      img.style.display = "none";
+      if (img.parentElement) img.parentElement.classList.add("cover-fallback");
+    } else if (img.parentElement) {
+      img.parentElement.classList.add("has-cover");
+      img.classList.add("cover-loaded");
+    }
+  };
+  window.__coverErr = function (img) {
+    if (!img) return;
+    var tried = img.dataset.tried || "";
+    var title = img.getAttribute("data-title") || "";
+    var author = img.getAttribute("data-author") || "";
+    if (tried === "") {
+      img.dataset.tried = "1";
+      img.src = "https://covers.openlibrary.org/b/title/" + encodeURIComponent(title) + "-L.jpg" + (author ? "?author=" + encodeURIComponent(author) : "");
+      return;
+    }
+    if (tried === "1") {
+      img.dataset.tried = "2";
+      // Ask OpenLibrary for a real cover id before giving up.
+      var p = img.parentElement;
+      var q = title + (author ? " " + author : "");
+      fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&fields=cover_i&limit=1")
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var ci = j && j.docs && j.docs[0] && j.docs[0].cover_i;
+          if (ci) { img.src = "https://covers.openlibrary.org/b/id/" + ci + "-L.jpg"; }
+          else { img.style.display = "none"; if (p) p.classList.add("cover-fallback"); }
+        })
+        .catch(function () { img.style.display = "none"; if (p) p.classList.add("cover-fallback"); });
+      return;
+    }
+    img.style.display = "none";
+    if (img.parentElement) img.parentElement.classList.add("cover-fallback");
+  };
+  function normalizeStory(s) {
     // A few older entries stored the author as a plain name string.
     if (typeof s.author === "string") {
       const name = s.author;
@@ -44,14 +83,57 @@
         __split: true
       });
     }
-    if (s.title) s.title = cleanText(s.title);
-    if (s.desc) s.desc = cleanText(s.desc);
+    if (s.title) s.title = cleanText(s.title).replace(/\s+/g, " ").trim();
+    if (s.desc) s.desc = cleanText(s.desc).replace(/\s+/g, " ").trim();
+    if (s.author && s.author.name) s.author = Object.assign({}, s.author, { name: cleanText(s.author.name).replace(/\s+/g, " ").trim() });
     if (Array.isArray(s.chapters)) s.chapters = s.chapters.map((ch) => Object.assign({}, ch, { title: cleanText(ch.title), body: cleanText(ch.body) }));
-    if (!s.reads) s.reads = 1500 + (hashStr(s.id) % 38000);
-    if (!s.votes) s.votes = 60 + (hashStr(s.id + "v") % 1800);
+    if (s.reads === undefined || s.reads === null) s.reads = 0;
+    if (s.votes === undefined || s.votes === null) s.votes = 0;
     if (s.complete === undefined) s.complete = true;
     return s;
+  }
+  // Books with a Gutenberg id load their real text from /api/book-text on demand.
+  function isRemoteBook(s) {
+    if (!s) return false;
+    if (s.gid) return true;
+    if (s.olKey) return true; // Open Library metadata+cover entries (no full text)
+    if (s.cover && /^https:\/\/archive\.org\//.test(String(s.cover))) return true; // Internet Archive cover entries
+    const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || "";
+    return /^\/api\/book-text\?gid=\d+/.test(String(tu));
+  }
+  // Heavy book batches load after first paint (see loadDeferredData at the end).
+  const RAW_SEED = (window.STORIES || []).concat(
+    window.EXTRA_STORIES || [],
+    window.MORE_STORIES || [],
+    window.NEW_STORIES_A || [],
+    window.NEW_STORIES_B || [],
+    window.NEW_STORIES_D || [],
+    window.NEW_STORIES_E || [],
+    window.NEW_STORIES_F || [],
+    window.REAL_STORIES || [],
+    window.MORE_REAL_STORIES || [],
+    window.MORE_REAL_STORIES_2 || [],
+    window.MORE_REAL_STORIES_3 || [],
+    window.MORE_REAL_STORIES_4 || []
+  ).map(normalizeStory).filter((s) => {
+    if (isRemoteBook(s)) return true;
+    if (!Array.isArray(window.TEXT_FILES) || !window.TEXT_FILES.length) return true;
+    const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
+    if (!tu) return false;
+    const base = String(tu).split("/").pop().split("?")[0];
+    return window.TEXT_FILES.indexOf(base) >= 0;
   });
+  // Deduplicate by title + author (keep first occurrence).
+  const _seenTitles = new Set();
+  const _deduped = RAW_SEED.filter((s) => {
+    const key = (s.title || "").toLowerCase() + "|" + ((s.author && s.author.name) || "").toLowerCase();
+    if (_seenTitles.has(key)) return false;
+    _seenTitles.add(key);
+    return true;
+  });
+  // Replace RAW_SEED contents (const reassignment not possible, so splice).
+  RAW_SEED.length = 0;
+  _deduped.forEach((s) => RAW_SEED.push(s));
   const EXTRAS = window.STORY_EXTRAS || {};
 
   // Merge extra scenes and new chapters onto the base stories.
@@ -69,6 +151,36 @@
   }
 
   const SEED = applyExtras(RAW_SEED);
+  const SEED_BY_ID = new Map();
+  const SEED_TITLE_KEYS = new Set();
+  const storyTitleKey = (s) => (s.title || "").toLowerCase() + "|" + ((s.author && s.author.name) || "").toLowerCase();
+  SEED.forEach((s) => { SEED_BY_ID.set(s.id, s); SEED_TITLE_KEYS.add(storyTitleKey(s)); });
+
+  // Add a late-loaded batch of books without touching books already present.
+  function ingestStories(list) {
+    if (!Array.isArray(list) || !list.length) return false;
+    const fresh = [];
+    const seen = new Set();
+    const seenTitles = new Set();
+    for (const raw of list) {
+      const s = normalizeStory(raw);
+      if (!s || !s.id || SEED_BY_ID.has(s.id) || seen.has(s.id)) continue;
+      // Only keep books whose real text file exists (remote Gutenberg books are always kept).
+      if (!isRemoteBook(s) && Array.isArray(window.TEXT_FILES) && window.TEXT_FILES.length) {
+        const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
+        const base = tu ? String(tu).split("/").pop().split("?")[0] : "";
+        if (!base || window.TEXT_FILES.indexOf(base) < 0) continue;
+      }
+      const key = storyTitleKey(s);
+      if (seenTitles.has(key) || SEED_TITLE_KEYS.has(key)) continue;
+      seen.add(s.id);
+      seenTitles.add(key);
+      fresh.push(s);
+    }
+    if (!fresh.length) return false;
+    applyExtras(fresh).forEach((s) => { SEED.push(s); SEED_BY_ID.set(s.id, s); SEED_TITLE_KEYS.add(storyTitleKey(s)); });
+    return true;
+  }
   const WRITE_PALETTES = window.WRITE_PALETTES;
   const NEW_IDS = ["dorian-gray", "sense-sensibility", "emma", "persuasion", "northanger-abbey", "little-women", "call-wild", "white-fang", "gulliver", "robinson-crusoe", "three-musketeers", "iron-mask", "a-princess-mars", "carmilla", "lost-world", "king-solomons-mines", "tarzan", "thirty-nine-steps", "prisoner-zenda", "tenant-wildfell", "age-innocence", "anne-green-gables", "wind-willows", "wizard-oz", "five-children-it", "three-men-boat", "awakening", "meditations", "mysterious-affair-styles"];
   const FEATURED_ID = "dorian-gray";
@@ -83,8 +195,8 @@
   const LINE_LABELS = ["Compact", "Normal", "Relaxed"];
   const PARA_LABELS = ["Tight", "Normal", "Airy"];
   const READER_DEFAULTS = { size: 2, theme: "light", font: "serif", line: 1, align: "justify", pageSize: "medium", para: 1, dropcap: true, themeV: 4, weeklyGoalMinutes: 0, dailyGoalMinutes: 0, readRate: 1, readPitch: 1, readVolume: 1, readVoice: "", readAutoAdvance: true, readHighlight: true };
-  const SITE_THEMES = ["aurora", "rose", "mint", "violet", "sunset", "ocean", "forest", "lavender", "cocoa", "noir"];
-  const SITE_THEME_LABELS = { aurora: "Aurora", rose: "Rose", mint: "Mint", violet: "Violet", sunset: "Sunset", ocean: "Ocean", forest: "Forest", lavender: "Lavender", cocoa: "Cocoa", noir: "Noir" };
+  const SITE_THEMES = ["aurora", "blush", "berry", "violet", "lagoon", "ocean", "moss", "gold", "cocoa", "slate", "paper", "ink", "glass", "smoke", "xmas"];
+  const SITE_THEME_LABELS = { aurora: "Aurora", blush: "Blush", berry: "Berry", violet: "Violet", lagoon: "Lagoon", ocean: "Ocean", moss: "Moss", gold: "Gold", cocoa: "Cocoa", slate: "Slate", paper: "Paper", ink: "Ink", glass: "Glass", smoke: "Smoke", xmas: "Christmas" };
   const SITE_ACCENTS = [
     { id: "default", label: "Theme default", c: "", d: "", s: "" },
     { id: "orange", label: "Ember", c: "#d04200", d: "#b83800", s: "#fff0e8" },
@@ -92,7 +204,11 @@
     { id: "violet", label: "Violet", c: "#6d4bd8", d: "#5838b8", s: "#f0ecff" },
     { id: "ocean", label: "Ocean", c: "#1f72c9", d: "#165ba3", s: "#e8f3ff" },
     { id: "forest", label: "Forest", c: "#1f8a5b", d: "#176e48", s: "#e6f6ee" },
-    { id: "gold", label: "Gold", c: "#b07a12", d: "#8f620d", s: "#fdf2db" }
+    { id: "gold", label: "Gold", c: "#b07a12", d: "#8f620d", s: "#fdf2db" },
+    { id: "teal", label: "Teal", c: "#0f766e", d: "#0b5d57", s: "#e3f5f3" },
+    { id: "berry", label: "Berry", c: "#be185d", d: "#9a124b", s: "#fde8f1" },
+    { id: "indigo", label: "Indigo", c: "#4338ca", d: "#332aa5", s: "#eae8ff" },
+    { id: "graphite", label: "Graphite", c: "#374151", d: "#1f2937", s: "#edf0f4" }
   ];
   const SITE_FONT_STACKS = {
     default: {
@@ -114,14 +230,16 @@
   };
   const SITE_WIDTHS = ["comfortable", "wide", "full"];
   const SITE_CORNER_OPTS = ["round", "soft", "sharp"];
+  const SITE_BTN_OPTS = ["gradient", "solid", "outline"];
+  const SITE_BG_OPTS = ["vivid", "soft", "plain"];
   const AVATAR_STYLES = ["sunset", "ocean", "rose", "mint", "gold", "midnight"];
   const PROFILE_THEMES = ["sunset", "ocean", "rose", "mint", "midnight", "gold"];
   const PROFILE_THEME_LABELS = { sunset: "Sunset", ocean: "Ocean", rose: "Rose", mint: "Mint", midnight: "Midnight", gold: "Gold" };
 
   const app = document.getElementById("app");
 
-  let sb = null;
-  try { if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sb = null; }
+  // Accounts are handled by our own worker API (/api/*), so there is no third-party SDK to load.
+  const sb = { ready: true };
 
   /* ---------------- Icons ---------------- */
 
@@ -158,6 +276,12 @@
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + "</svg>";
 
   const GENRE_META = {
+    "Classics": { bg: "linear-gradient(140deg,#f2ede4,#e2d8c8)", fg: "#5b4636", icon: gIcon('<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M11 5v14"/>') },
+    "Poetry": { bg: "linear-gradient(140deg,#f3e8f7,#e4d0ee)", fg: "#6a3a84", icon: gIcon('<path d="M5 19c4-1 8-5 12-14M9 15l1.5 3M14 10l2.5 2"/>') },
+    "Philosophy": { bg: "linear-gradient(140deg,#e7eef2,#cddce4)", fg: "#334c5e", icon: gIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') },
+    "Biography": { bg: "linear-gradient(140deg,#f6eadf,#ecdbc8)", fg: "#7a4a2a", icon: gIcon('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>') },
+    "History": { bg: "linear-gradient(140deg,#eae6dc,#d9d0be)", fg: "#5e4c32", icon: gIcon('<path d="M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-5 9 5"/>') },
+    "Science": { bg: "linear-gradient(140deg,#e2f0ee,#c4e0dc)", fg: "#1f665e", icon: gIcon('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8.5 15h7"/>') },
     "Fantasy": { bg: "linear-gradient(140deg,#e0f2ee,#c5e5df)", fg: "#0e615b", icon: gIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>') },
     "Romance": { bg: "linear-gradient(140deg,#fde5ea,#f9cdd6)", fg: "#a8324c", icon: gIcon('<path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>') },
     "Science Fiction": { bg: "linear-gradient(140deg,#e2e7fc,#c8d3f8)", fg: "#33409a", icon: gIcon('<circle cx="12" cy="12" r="5.5"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-24 12 12)"/>') },
@@ -174,7 +298,11 @@
     "Dark Romance": { bg: "linear-gradient(140deg,#1a0a1a,#3a1a3a)", fg: "#e0416b", icon: gIcon('<path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/><path d="M12 3v3"/>') },
     "Fantasy Romance": { bg: "linear-gradient(140deg,#f3e8ff,#e0d4f7)", fg: "#6b3fa0", icon: gIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>') },
     "Psychological Thriller": { bg: "linear-gradient(140deg,#e8e8f0,#d4d4e4)", fg: "#2a2a4a", icon: gIcon('<path d="M13 2L4.5 13.5H11L10 22l9-12h-6.5L13 2z"/><circle cx="12" cy="12" r="9"/>') },
-    "Contemporary Romance": { bg: "linear-gradient(140deg,#fde8f0,#f9d0e0)", fg: "#a8324c", icon: gIcon('<path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/><circle cx="12" cy="12" r="3"/>') }
+    "Contemporary Romance": { bg: "linear-gradient(140deg,#fde8f0,#f9d0e0)", fg: "#a8324c", icon: gIcon('<path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/><circle cx="12" cy="12" r="3"/>') },
+    "Education": { bg: "linear-gradient(140deg,#e6f0ff,#cfe0fb)", fg: "#1f4a9a", icon: gIcon('<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 11v5c2 1.6 4 2.4 5 2.4s3-.8 5-2.4v-5"/><path d="M21 8v6"/>') },
+    "Gaming": { bg: "linear-gradient(140deg,#ede7ff,#d8ccfa)", fg: "#4c2e9a", icon: gIcon('<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18.5" cy="13.5" r=".8" fill="currentColor"/>') },
+    "Stocks & Money": { bg: "linear-gradient(140deg,#e4f5ea,#c9ebd6)", fg: "#17643a", icon: gIcon('<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-7"/><path d="M15 7h4v4"/>') },
+    "Daily Life": { bg: "linear-gradient(140deg,#fff1de,#ffe0bd)", fg: "#8a4a12", icon: gIcon('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>') }
   };
 
   /* ---------------- Local storage ---------------- */
@@ -221,7 +349,8 @@
     commentName: store.get("commentName", ""),
     account: store.get("account", null),
     cloudUser: null,
-    siteTheme: store.get("siteTheme", "aurora"),
+    siteTheme: store.get("siteTheme", "berry"),
+    siteMode: store.get("siteMode", "light"),
     siteCustom: store.get("siteCustom", {}),
     feedback: store.get("feedback", []),
     recentSearches: store.get("recentSearches", []),
@@ -232,7 +361,17 @@
     offline: store.get("offline", []),
     readingTimeByBook: store.get("readingTimeByBook", {}),
     homeWidgets: store.get("homeWidgets", []),
-    highlights: store.get("highlights", {})
+    highlights: store.get("highlights", {}),
+    friends: store.get("friends", []),
+    pendingFriends: store.get("pendingFriends", []),
+    chats: store.get("chats", {}),
+    knownUsers: store.get("knownUsers", []),
+    incomingRequests: store.get("incomingRequests", []),
+    sentRequests: store.get("sentRequests", []),
+    acceptedRequests: store.get("acceptedRequests", []),
+    handledRequests: store.get("handledRequests", []),
+    notifications: store.get("notifications", []),
+    cloudPending: store.get("cloudPending", null)
   };
   // Normalize collections: ensure each has an id.
   (function () {
@@ -244,6 +383,18 @@
     });
     if (changed) persist("collections");
   })();
+  // Seed the local reader directory with the profile on this device.
+  (function () {
+    if (!Array.isArray(state.knownUsers)) state.knownUsers = [];
+    if (!Array.isArray(state.incomingRequests)) state.incomingRequests = [];
+    if (!Array.isArray(state.sentRequests)) state.sentRequests = [];
+    if (!Array.isArray(state.acceptedRequests)) state.acceptedRequests = [];
+    if (!Array.isArray(state.handledRequests)) state.handledRequests = [];
+    if (state.account && state.account.username && !state.knownUsers.some((u) => String(u.username || "").toLowerCase() === String(state.account.username).toLowerCase())) {
+      state.knownUsers.push({ username: state.account.username, name: state.account.name || state.account.username, at: state.account.joined || Date.now() });
+      store.set("knownUsers", state.knownUsers);
+    }
+  })();
 
   let editingHighlight = null;
 
@@ -254,7 +405,7 @@
     return r;
   }
 
-  const BACKUP_KEYS = ["saved", "votes", "progress", "settings", "mine", "comments", "commentName", "account", "siteTheme", "siteCustom", "feedback", "recentSearches", "bookmarks", "collections", "readingSessions", "readingMinutes", "offline", "readingTimeByBook", "homeWidgets", "highlights"];
+  const BACKUP_KEYS = ["saved", "votes", "progress", "settings", "mine", "comments", "commentName", "account", "siteTheme", "siteMode", "siteCustom", "feedback", "recentSearches", "bookmarks", "collections", "readingSessions", "readingMinutes", "offline", "readingTimeByBook", "homeWidgets", "highlights", "friends", "pendingFriends", "chats", "notifications"];
   function exportData() {
     const data = {};
     BACKUP_KEYS.forEach((k) => { data[k] = store.get(k, null); });
@@ -376,9 +527,10 @@
     }).join("") + '</ul>';
   }
   function fmt(n) {
+    if (!Number.isFinite(n)) return "0";
     if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
     if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "K";
-    return String(n);
+    return String(Math.round(n));
   }
 
   function words(body) {
@@ -567,12 +719,13 @@
   function readMinutes(s) {
     let total = (window.WORD_COUNTS && window.WORD_COUNTS[s.id]) || s.wordCount || 0;
     if (!total) total = (s.chapters || []).reduce((n, ch) => n + words(ch.body || ""), 0);
-    if (!total && s.textUrl) total = 8000;
+    if (!total) return null;
     return Math.max(1, Math.ceil(total / 200));
   }
 
   function readTime(s) {
     const mins = readMinutes(s);
+    if (mins == null) return "Full book";
     if (mins >= 60) {
       const h = Math.floor(mins / 60), m = mins % 60;
       return h + " hr" + (m ? " " + m + " min" : "") + " read";
@@ -586,8 +739,42 @@
       .concat(SEED);
   }
 
+  // Small edit-distance helper for forgiving search typos.
+  function editDistance(a, b) {
+    a = String(a || ""); b = String(b || "");
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const prev = new Array(b.length + 1);
+    const curr = new Array(b.length + 1);
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+  function fuzzyWordMatch(haystack, word) {
+    haystack = String(haystack || "").toLowerCase();
+    word = String(word || "").toLowerCase().trim();
+    if (!word) return true;
+    if (haystack.indexOf(word) >= 0) return true;
+    const tol = word.length <= 5 ? 1 : 2;
+    const tokens = haystack.split(/[^a-z0-9]+/).filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (Math.abs(t.length - word.length) <= tol && editDistance(t, word) <= tol) return true;
+    }
+    return false;
+  }
+
   function findStory(id) {
-    return allStories().find((s) => s.id === id);
+    const mine = (state.mine || []).find((s) => s.id === id);
+    if (mine) return Object.assign({}, mine, { mine: true, author: { name: "You", handle: "you" } });
+    return SEED_BY_ID.get(id);
   }
 
   function parseHash() {
@@ -637,7 +824,7 @@
       </div>`;
     if (s.cover) {
       return `<div class="cover cover-img ${cls || ""}" style="${style}">
-      <img src="${esc(s.cover)}" alt="${esc(s.title)} cover" decoding="async" loading="${eager ? "eager" : "lazy"}" onerror="this.style.display='none';this.parentElement.classList.add('cover-fallback')">
+      <img src="${esc(s.cover)}" alt="" decoding="async" loading="${eager ? "eager" : "lazy"}" data-title="${esc(s.title)}" data-author="${esc(s.author.name)}" onload="window.__coverLoad(this)" onerror="window.__coverErr(this)">
       <div class="cover-shade"></div>
       ${text}
     </div>`;
@@ -658,20 +845,23 @@
       <div class="card-body">
         <h3 class="card-title">${esc(s.title)}</h3>
         <p class="card-author">${esc(s.author.name)}</p>
-        <p class="card-meta">${ICON.eye}<span>${fmt(s.reads)} reads</span><span>· ${readTime(s)}</span></p>
+        <p class="card-meta">${ICON.eye}<span>${s.reads > 0 ? fmt(s.reads) + " reads" : "Public domain"}</span><span>· ${readTime(s)}</span></p>
         ${prog ? `<div class="card-progress"><span style="width:${prog.percent || 0}%"></span></div><p class="card-prog-label">${progLabel}</p>` : ""}
-        <div class="card-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="card-collections" data-story="${s.id}">+ Collection</button></div>
       </div>
     </a>`;
   }
 
-  function rowHTML(s) {
+  function rowHTML(s, opts) {
+    opts = opts || {};
+    const prog = opts.progress || (state.progress && state.progress[s.id]);
+    const progLabel = prog ? `Ch. ${prog.chapter + 1}${prog.percent ? " · " + prog.percent + "%" : ""}` : "";
     return `<a class="row" href="#/story/${s.id}" aria-label="Open ${esc(s.title)} by ${esc(s.author.name)}">
       ${coverHTML(s, "cover-sm")}
       <div class="row-body">
         <h3>${esc(s.title)}</h3>
         <p class="row-author">${esc(s.author.name)} · ${esc(s.genre)}</p>
         <p class="row-desc">${esc(s.desc)}</p>
+        ${prog ? `<div class="row-progress"><span style="width:${prog.percent || 0}%"></span></div><p class="row-prog-label">${progLabel}</p>` : ""}
       </div>
     </a>`;
   }
@@ -690,8 +880,12 @@
     return `<div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p><a class="btn btn-primary" href="${href}">${esc(label)}</a></div>`;
   }
 
-  function viewNotFound(msg) {
-    return `<div class="container"><div class="empty notfound"><h3>Story not found</h3><p>${esc(msg || "That page doesn't exist.")}</p><a class="btn btn-primary" href="#/home">Back to home</a></div></div>`;
+  function viewNotFound(msg, title) {
+    return `<div class="container"><div class="empty notfound"><h3>${esc(title || "Story not found")}</h3><p>${esc(msg || "That page doesn't exist.")}</p><a class="btn btn-primary" href="#/home">Back to home</a></div></div>`;
+  }
+
+  function loadingBookHTML(msg) {
+    return `<div class="container"><div class="empty notfound"><h3>Loading…</h3><p>${esc(msg || "Fetching this book from the library.")}</p><div class="loading-bar"><span></span></div></div></div>`;
   }
 
   /* ---------------- Views ---------------- */
@@ -706,7 +900,7 @@
         <div class="featured-copy">
           <span class="featured-tag">Editor's pick</span>
           <h2><a href="#/story/${s.id}">${esc(s.title)}</a></h2>
-          <p class="featured-by">by ${esc(s.author.name)} · ${esc(s.genre)} · ${s.complete ? "Complete" : "Ongoing"} · ${fmt(s.reads)} reads</p>
+          <p class="featured-by">by ${esc(s.author.name)} · ${esc(s.genre)} · ${s.complete ? "Complete" : "Ongoing"} · ${s.reads > 0 ? fmt(s.reads) + " reads" : "Public domain"}</p>
           <p class="featured-desc">${esc(s.desc)}</p>
           <div class="featured-actions">
             <a class="btn btn-light btn-lg" href="${readHref}">${ICON.book} Read now</a>
@@ -727,16 +921,22 @@
     }
     const q = (input.value || "").trim().toLowerCase();
     const stories = allStories();
+    if (!window.__searchIndex || window.__searchIndex.length !== stories.length) {
+      window.__searchIndex = stories.map((s) => ({ s: s, title: String(s.title || "").toLowerCase(), author: String((s.author && s.author.name) || "").toLowerCase(), tags: (s.tags || []).join(" ").toLowerCase() }));
+    }
+    const idx = window.__searchIndex;
     let suggestions = [];
     if (q) {
       const seen = new Set();
-      stories.forEach((s) => {
-        if (s.title.toLowerCase().includes(q) && !seen.has(s.title)) { seen.add(s.title); suggestions.push({ type: "title", text: s.title, id: s.id }); }
-        if (s.author.name.toLowerCase().includes(q) && !seen.has("a:" + s.author.name)) { seen.add("a:" + s.author.name); suggestions.push({ type: "author", text: s.author.name }); }
+      idx.forEach((e) => {
+        const s = e.s;
+        if (e.title.includes(q) && !seen.has(s.title)) { seen.add(s.title); suggestions.push({ type: "title", text: s.title, id: s.id }); }
+        if (e.author.includes(q) && !seen.has("a:" + s.author.name)) { seen.add("a:" + s.author.name); suggestions.push({ type: "author", text: s.author.name }); }
       });
       if (!suggestions.length) {
-        stories.forEach((s) => {
-          if ((s.tags || []).some((t) => t.toLowerCase().includes(q)) && !seen.has("t:" + q)) { seen.add("t:" + q); suggestions.push({ type: "tag", text: q }); }
+        idx.forEach((e) => {
+          const s = e.s;
+          if (e.tags.includes(q) && !seen.has("t:" + q)) { seen.add("t:" + q); suggestions.push({ type: "tag", text: q }); }
         });
       }
       suggestions = suggestions.slice(0, 8);
@@ -747,7 +947,7 @@
       html += `<div class="search-ac-group"><span class="search-ac-label">Suggestions</span>` + suggestions.map((s) => `<button type="button" class="search-ac-item" data-q="${esc(s.text)}"><span class="search-ac-type">${esc(s.type)}</span><span>${esc(s.text)}</span></button>`).join("") + `</div>`;
     }
     if (!q && recent.length) {
-      html += `<div class="search-ac-group"><span class="search-ac-label">Recent searches</span>` + recent.map((r) => `<button type="button" class="search-ac-item" data-q="${esc(r)}"><span class="search-ac-type">recent</span><span>${esc(r)}</span></button>`).join("") + `</div>`;
+      html += `<div class="search-ac-group"><span class="search-ac-label">Recent searches</span><button type="button" class="search-ac-clear" data-action="clear-recent-searches" style="margin-left:auto;font-size:11px;border:none;background:none;color:var(--muted);cursor:pointer">Clear</button>` + recent.map((r) => `<button type="button" class="search-ac-item" data-q="${esc(r)}"><span class="search-ac-type">recent</span><span>${esc(r)}</span></button>`).join("") + `</div>`;
     }
     if (!html) { ac.remove(); return; }
     ac.innerHTML = html;
@@ -840,8 +1040,11 @@
     const wrap = document.createElement("div");
     wrap.id = "coll-picker";
     wrap.className = "coll-picker";
-    wrap.style.left = Math.max(8, rect.left) + "px";
+    const pickerW = 260;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - pickerW - 8));
+    wrap.style.left = left + "px";
     wrap.style.top = (rect.bottom + 6) + "px";
+    wrap.style.maxWidth = (window.innerWidth - 16) + "px";
     const colls = state.collections || [];
     let html = "";
     if (colls.length) {
@@ -916,6 +1119,24 @@
     const todayMinutes = minutesMap[dayKey(today)] || 0;
     const bookmarks = Object.keys(state.bookmarks || {}).reduce((n, k) => n + ((state.bookmarks[k] || []).length), 0);
     const comments = Object.keys(state.comments || {}).reduce((n, k) => n + ((state.comments[k] || []).length), 0);
+    const totalHours = (totalMinutes / 60).toFixed(totalMinutes >= 600 ? 0 : 1).replace(/\.0$/, "");
+    let wordsRead = 0;
+    readingIds.forEach((id) => {
+      const s = findStory(id);
+      const totalWords = (window.WORD_COUNTS && window.WORD_COUNTS[id]) || (s && s.wordCount) || 0;
+      wordsRead += Math.round(totalWords * Math.min(100, progress[id].percent || 0) / 100);
+    });
+    const readingDays = Object.keys(sessions).length;
+    const avgSession = readingDays ? Math.round(totalMinutes / readingDays) : 0;
+    let bestStreak = 0, curStreak = 0;
+    for (let i = 365; i >= 0; i--) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      if ((sessions[dayKey(d)] || 0) > 0) { curStreak += 1; bestStreak = Math.max(bestStreak, curStreak); } else curStreak = 0;
+    }
+    const genreMap = {};
+    readingIds.forEach((id) => { const s = findStory(id); if (s) genreMap[s.genre] = (genreMap[s.genre] || 0) + 1; });
+    (state.saved || []).forEach((id) => { const s = findStory(id); if (s) genreMap[s.genre] = (genreMap[s.genre] || 0) + 1; });
+    const topGenre = Object.keys(genreMap).sort((a, b) => genreMap[b] - genreMap[a])[0] || "—";
     return [
       { id: "saved", label: "Saved books", value: String((state.saved || []).length), sub: "in your library", icon: ICON.bookmark },
       { id: "reading", label: "Books in progress", value: String(readingIds.length), sub: "started books", icon: ICON.book },
@@ -927,23 +1148,349 @@
       { id: "votes", label: "Votes cast", value: String(Object.keys(state.votes || {}).filter((k) => state.votes[k]).length), sub: "stories you liked", icon: ICON.heart },
       { id: "bookmarks", label: "Bookmarks", value: String(bookmarks), sub: "saved places", icon: ICON.bookmark },
       { id: "comments", label: "Comments written", value: String(comments), sub: "on chapters", icon: chatIcon },
-      { id: "collections", label: "Collections", value: String((state.collections || []).length), sub: "reading lists", icon: folderIcon }
+      { id: "collections", label: "Collections", value: String((state.collections || []).length), sub: "reading lists", icon: folderIcon },
+      { id: "hours", label: "Hours read", value: String(totalHours), sub: "all reading time", icon: clockIcon },
+      { id: "words", label: "Words read", value: fmt(wordsRead), sub: "estimated from progress", icon: ICON.book },
+      { id: "avgsession", label: "Avg daily minutes", value: String(avgSession), sub: readingDays ? "over " + readingDays + " reading days" : "no sessions yet", icon: clockIcon },
+      { id: "beststreak", label: "Best streak", value: String(bestStreak), sub: "days in a row", icon: flameIcon },
+      { id: "topgenre", label: "Top genre", value: topGenre, sub: "from saved and started books", icon: ICON.heart }
     ];
   }
 
+  /* ---------------- Floating glass reading timer ---------------- */
+  const floatTimerState = { startedAt: 0, elapsedBeforePause: 0, runningSince: 0, paused: false, closed: false, intervalId: null, pos: null };
+  function floatTimerHTML() {
+    return `<div class="float-timer" id="float-timer"${floatTimerState.closed ? " hidden" : ""} role="group" aria-label="Reading timer">
+      <button type="button" class="ft-close" data-ft-action="close" aria-label="Close reading timer" title="Close timer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="ft-pill" title="Drag to move">
+        <span class="ft-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></span>
+        <span class="ft-read"><span class="ft-elapsed" id="ft-elapsed">0 sec</span><span class="ft-dot">·</span><span class="ft-clock" id="ft-clock">--:--</span></span>
+        <button type="button" class="ft-toggle" data-ft-action="toggle" aria-label="Pause timer" aria-pressed="false"><svg class="ft-ic-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.6"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.6"/></svg><svg class="ft-ic-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6c0 1 1.1 1.6 1.9 1L20 13c.8-.5.8-1.6 0-2.1L9.9 4.2C9.1 3.6 8 4.2 8 5.2z"/></svg></button>
+      </div>
+    </div>`;
+  }
+  function stopFloatTimer(reset) {
+    if (floatTimerState.intervalId) { clearInterval(floatTimerState.intervalId); floatTimerState.intervalId = null; }
+    if (reset) {
+      document.querySelectorAll("#float-timer").forEach((n) => n.remove());
+      floatTimerState.startedAt = 0; floatTimerState.elapsedBeforePause = 0; floatTimerState.runningSince = 0;
+      floatTimerState.paused = false; floatTimerState.closed = false;
+    }
+  }
+  function updateFloatTimerUI() {
+    const el = document.getElementById("float-timer");
+    if (!el || el.hidden || floatTimerState.closed) return;
+    const elapsed = Math.max(0, Math.floor((floatTimerState.elapsedBeforePause + (floatTimerState.paused ? 0 : Date.now() - floatTimerState.runningSince)) / 1000));
+    const mins = Math.floor(elapsed / 60);
+    const e1 = document.getElementById("ft-elapsed");
+    if (e1) e1.textContent = mins < 1 ? elapsed + " sec" : mins + " min";
+    const c1 = document.getElementById("ft-clock");
+    if (c1) c1.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    el.dataset.paused = floatTimerState.paused ? "true" : "false";
+    const tg = el.querySelector(".ft-toggle");
+    if (tg) {
+      tg.setAttribute("aria-pressed", floatTimerState.paused ? "true" : "false");
+      tg.setAttribute("aria-label", floatTimerState.paused ? "Resume timer" : "Pause timer");
+    }
+  }
+  function startFloatTimer() {
+    const el = document.getElementById("float-timer");
+    if (!el) return;
+    // Fixed positioning needs the page root: the reader wrapper is transformed.
+    if (el.parentElement !== document.body) {
+      document.querySelectorAll("body > #float-timer").forEach((n) => { if (n !== el) n.remove(); });
+      document.body.appendChild(el);
+    }
+    if (!floatTimerState.startedAt) {
+      floatTimerState.startedAt = Date.now(); floatTimerState.runningSince = floatTimerState.startedAt;
+      floatTimerState.elapsedBeforePause = 0; floatTimerState.paused = false;
+    }
+    if (floatTimerState.pos) {
+      el.style.left = floatTimerState.pos.x + "px"; el.style.top = floatTimerState.pos.y + "px";
+      el.style.bottom = "auto"; el.style.transform = "none";
+    }
+    el.hidden = !!floatTimerState.closed;
+    updateFloatTimerUI();
+    if (floatTimerState.intervalId) clearInterval(floatTimerState.intervalId);
+    if (!floatTimerState.closed) floatTimerState.intervalId = setInterval(updateFloatTimerUI, 1000);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-ft-action]");
+    if (!b) return;
+    const el = document.getElementById("float-timer");
+    if (!el) return;
+    const act = b.dataset.ftAction;
+    if (act === "close") {
+      floatTimerState.closed = true; el.hidden = true;
+      if (floatTimerState.intervalId) { clearInterval(floatTimerState.intervalId); floatTimerState.intervalId = null; }
+      return;
+    }
+    if (act === "toggle") {
+      if (floatTimerState.paused) { floatTimerState.runningSince = Date.now(); floatTimerState.paused = false; }
+      else { floatTimerState.elapsedBeforePause += Date.now() - floatTimerState.runningSince; floatTimerState.paused = true; }
+      updateFloatTimerUI();
+    }
+  });
+  (function initFloatTimerDrag() {
+    let drag = null;
+    document.addEventListener("pointerdown", (e) => {
+      const pill = e.target.closest && e.target.closest("#float-timer .ft-pill");
+      if (!pill || e.target.closest("button")) return;
+      const bar = document.getElementById("float-timer");
+      if (!bar) return;
+      const r = bar.getBoundingClientRect();
+      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+      bar.style.left = r.left + "px"; bar.style.top = r.top + "px";
+      bar.style.bottom = "auto"; bar.style.transform = "none";
+      bar.classList.add("is-dragging");
+      try { pill.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const bar = document.getElementById("float-timer");
+      if (!bar) return;
+      const x = Math.min(Math.max(8, e.clientX - drag.dx), Math.max(8, window.innerWidth - drag.w - 8));
+      const y = Math.min(Math.max(8, e.clientY - drag.dy), Math.max(8, window.innerHeight - drag.h - 8));
+      bar.style.left = x + "px"; bar.style.top = y + "px";
+      floatTimerState.pos = { x, y };
+    });
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      drag = null;
+      const bar = document.getElementById("float-timer");
+      if (bar) bar.classList.remove("is-dragging");
+    };
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
+  })();
+
+  async function openReadingWidget() {
+    if (!("documentPictureInPicture" in window)) { toast("Pop-out widgets work in Chrome or Edge on desktop."); return; }
+    if (window.__pipWin && !window.__pipWin.closed) { try { window.__pipWin.close(); } catch (e) {} toast("Reading widget closed"); return; }
+    const PIP_BACKGROUNDS = [
+      { id: "ember", label: "Ember", swatch: "linear-gradient(135deg,#ff9a4a,#3a2015 62%,#8b6cff)" },
+      { id: "midnight", label: "Midnight", swatch: "linear-gradient(135deg,#54b6ff,#0d1728 62%,#40e0d0)" },
+      { id: "aurora", label: "Aurora", swatch: "linear-gradient(135deg,#9d7bff,#15122b 62%,#29d6c0)" },
+      { id: "forest", label: "Forest", swatch: "linear-gradient(135deg,#52c98a,#10201a 62%,#d9b25c)" },
+      { id: "cream", label: "Cream", swatch: "linear-gradient(135deg,#fff7ea,#f4e6d2 60%,#ffb07a)" }
+    ];
+    const savedBg = (state.settings && state.settings.pipBg) || "ember";
+    const initialBg = PIP_BACKGROUNDS.some((b) => b.id === savedBg) ? savedBg : "ember";
+    let win;
+    try { win = await window.documentPictureInPicture.requestWindow({ width: 380, height: 300 }); }
+    catch (e) { toast("Could not open the reading widget."); return; }
+    window.__pipWin = win;
+    const doc = win.document;
+    doc.open();
+    doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>InkWell reading timer</title><style>
+      *{box-sizing:border-box}html,body{margin:0;height:100%}
+      body{
+        position:relative;isolation:isolate;
+        --ink:#fff7ef;--soft:#cdb8a8;--muted:#f4ded0;--brand:#ffc09d;--accent:#ffb38a;--accent2:#ff5b7a;
+        --glow1:rgba(255,131,64,.3);--glow2:rgba(139,108,255,.22);
+        --bg1:#1d1511;--bg2:#120e0c;--bg3:#1a110d;
+        --card-bg:rgba(255,255,255,.065);--card-line:rgba(255,255,255,.095);--line:rgba(255,255,255,.09);
+        --dot:#ff7a36;--dot-ring:rgba(255,122,54,.16);
+        --live-bg:rgba(255,122,54,.15);--live-line:rgba(255,146,86,.28);--live-ink:#ffd0b3;
+        --bar:linear-gradient(90deg,#ff9a4a,#ff5b7a);
+        --clock-bg:rgba(255,255,255,.07);--clock-line:rgba(255,255,255,.09);--clock-ink:#f4ded0;
+        --text-shadow:0 8px 24px rgba(0,0,0,.4);--progress-bg:rgba(255,255,255,.11);
+        --swatch-line:rgba(255,255,255,.35);--swatch-ring:rgba(255,255,255,.85);
+        --glass:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.045));
+        --glass-line:rgba(255,255,255,.17);
+        background:radial-gradient(120% 90% at 88% 0%,var(--glow1),transparent 55%),radial-gradient(90% 80% at 0% 100%,var(--glow2),transparent 62%),linear-gradient(150deg,var(--bg1) 0%,var(--bg2) 56%,var(--bg3) 100%);
+        color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:13px 15px 14px;display:flex;flex-direction:column;overflow:hidden;transition:background .35s ease,color .25s ease;
+      }
+      body[data-bg="midnight"]{--ink:#f4f9ff;--soft:#9fb4cc;--muted:#d5e2f4;--brand:#bcdcff;--accent:#9ed2ff;--accent2:#6f8cff;--glow1:rgba(76,160,255,.28);--glow2:rgba(64,224,208,.18);--bg1:#0d1728;--bg2:#080d16;--bg3:#0d1420;--dot:#4ea8ff;--dot-ring:rgba(78,168,255,.18);--live-bg:rgba(78,168,255,.16);--live-line:rgba(120,190,255,.3);--live-ink:#cfe5ff;--bar:linear-gradient(90deg,#54b6ff,#7c8cff)}
+      body[data-bg="aurora"]{--ink:#fbf7ff;--soft:#b8acd6;--muted:#e2d8ff;--brand:#d8c8ff;--accent:#c8b5ff;--accent2:#4be0c8;--glow1:rgba(139,108,255,.34);--glow2:rgba(41,214,192,.2);--bg1:#19142f;--bg2:#0c0a1b;--bg3:#13102a;--dot:#a98bff;--dot-ring:rgba(169,139,255,.2);--live-bg:rgba(139,108,255,.18);--live-line:rgba(190,165,255,.32);--live-ink:#e1d5ff;--bar:linear-gradient(90deg,#a98bff,#4be0c8)}
+      body[data-bg="forest"]{--ink:#f3fff7;--soft:#a3c7b0;--muted:#d9efe1;--brand:#b9ecc9;--accent:#a9e6bf;--accent2:#e2c071;--glow1:rgba(70,201,135,.27);--glow2:rgba(217,178,92,.17);--bg1:#11251d;--bg2:#08140f;--bg3:#0e1c15;--dot:#52c98a;--dot-ring:rgba(82,201,138,.18);--live-bg:rgba(70,201,135,.16);--live-line:rgba(130,225,175,.3);--live-ink:#c8f2d8;--bar:linear-gradient(90deg,#52c98a,#e2c071)}
+      body[data-bg="cream"]{--ink:#3a2820;--soft:#846c5c;--muted:#6d5545;--brand:#b84a12;--accent:#b84a12;--accent2:#c0446a;--glow1:rgba(255,255,255,.85);--glow2:rgba(255,154,90,.28);--bg1:#fff8ec;--bg2:#f6e7d3;--bg3:#fdf1e0;--card-bg:rgba(255,255,255,.62);--card-line:rgba(120,80,50,.14);--line:rgba(120,80,50,.16);--dot:#e85a1c;--dot-ring:rgba(232,90,28,.15);--live-bg:rgba(232,90,28,.1);--live-line:rgba(232,90,28,.22);--live-ink:#a83c0c;--bar:linear-gradient(90deg,#ff8a3d,#e2476e);--clock-bg:rgba(255,255,255,.6);--clock-line:rgba(120,80,50,.16);--clock-ink:#5c483a;--text-shadow:none;--progress-bg:rgba(120,80,50,.16);--swatch-line:rgba(120,80,50,.32);--swatch-ring:#7a4a2a;--glass:linear-gradient(155deg,rgba(255,255,255,.72),rgba(255,255,255,.34));--glass-line:rgba(255,255,255,.85)}
+      .pip-ambient{position:absolute;inset:-30px;z-index:-2;pointer-events:none;background:var(--pip-cover,none) center/cover no-repeat;filter:blur(32px) saturate(1.35) brightness(.72);opacity:0;transform:scale(1.2);transition:opacity .6s ease}
+      .pip-ambient.on{opacity:.44}
+      body[data-bg="cream"] .pip-ambient{filter:blur(36px) saturate(1.12) brightness(1.08)}
+      body[data-bg="cream"] .pip-ambient.on{opacity:.26}
+      body::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+      body[data-bg="cream"]::before{opacity:.035}
+      .pip-top{position:relative;display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);font-weight:700}
+      .pip-brand{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+      .pip-dot{width:7px;height:7px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 4px var(--dot-ring);display:inline-block}
+      body:not(.is-paused) .pip-dot{animation:pipPulse 2.2s ease-in-out infinite}
+      .pip-bgs{display:flex;align-items:center;gap:5px;margin-left:auto;padding-right:2px}
+      .pip-bg{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--swatch-line);padding:0;cursor:pointer;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s ease,box-shadow .15s ease}
+      .pip-bg:hover{transform:scale(1.18)}
+      .pip-bg.active{box-shadow:0 0 0 2px var(--swatch-ring);border-color:transparent;transform:scale(1.08)}
+      .pip-bg:focus-visible{outline:2px solid var(--swatch-ring);outline-offset:2px}
+      .pip-clock{font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--clock-ink);background:var(--clock-bg);border:1px solid var(--clock-line);border-radius:999px;padding:4px 8px;white-space:nowrap}
+      #pip-root{position:relative;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;margin-top:10px}
+      .pip-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px 11px 15px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:0 18px 36px -22px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+      body[data-bg="cream"] .pip-hero{box-shadow:0 16px 30px -22px rgba(120,70,30,.45),inset 0 1px 0 #fff}
+      .pip-hero-copy{display:flex;flex-direction:column;gap:9px;min-width:0}
+      .pip-time{display:flex;align-items:baseline;gap:7px;font-family:Fraunces,Georgia,"Times New Roman",serif;font-size:48px;line-height:.82;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:var(--text-shadow);padding-top:4px}
+      .pip-time small{font-family:Inter,system-ui,sans-serif;font-size:8.5px;font-weight:800;color:var(--accent);letter-spacing:.16em;text-transform:uppercase;margin-left:1px}
+      .pip-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+      .pip-ctl{height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--live-line);background:var(--live-bg);color:var(--live-ink);font:800 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:transform .15s ease,opacity .15s ease,box-shadow .15s ease}
+      .pip-ctl svg{width:8px;height:8px;flex-shrink:0}
+      .pip-ctl:hover:not(:disabled){transform:translateY(-1px)}
+      .pip-ctl:disabled{opacity:.34;cursor:default}
+      .pip-ctl:focus-visible{outline:2px solid var(--swatch-ring);outline-offset:2px}
+      body:not(.is-paused) [data-pip="pause"], body.is-paused [data-pip="continue"]{background:var(--bar);border-color:transparent;color:#fff;box-shadow:0 6px 14px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+      body.is-paused .pip-time{opacity:.72}
+      body.is-paused .pip-time small{color:var(--accent2)}
+      @keyframes pipPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+      .pip-ring{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+      .pip-ring-dial{position:relative;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p,0)*1%), var(--ring-track,rgba(255,255,255,.14)) 0);box-shadow:0 10px 22px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25);transition:background .5s ease}
+      body[data-bg="cream"] .pip-ring-dial{--ring-track:rgba(120,80,50,.16)}
+      .pip-ring-dial::before{content:"";position:absolute;inset:4px;border-radius:50%;background:linear-gradient(160deg,rgba(24,18,15,.94),rgba(10,8,7,.97));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+      body[data-bg="cream"] .pip-ring-dial::before{background:linear-gradient(160deg,#fffdf8,#f4e7d4)}
+      .pip-ring-cover{position:relative;z-index:1;width:28px;height:40px;border-radius:3px 5px 5px 3px;object-fit:cover;display:block;box-shadow:0 5px 10px rgba(0,0,0,.45),-3px 0 0 -1px rgba(255,255,255,.3)}
+      .pip-ring-cover.aa{display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:13px;color:var(--accent);background:var(--card-bg);border:1px solid var(--card-line);box-shadow:none}
+      .pip-pct{font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;color:var(--ink);font-variant-numeric:tabular-nums}
+      .pip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+      .pip-cell{position:relative;overflow:hidden;background:var(--glass);border:1px solid var(--glass-line);border-radius:15px;padding:8px 10px 8px;box-shadow:0 12px 24px -18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+      .pip-cell::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--bar);opacity:.6}
+      .pip-cell strong{display:block;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
+      .pip-cell span{display:block;font-size:7.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.11em;margin-top:4px;font-weight:800;white-space:nowrap}
+      .pip-book{display:flex;align-items:center;gap:9px;min-height:52px;padding:8px 11px;border-radius:15px;border:1px solid var(--glass-line);background:var(--glass);box-shadow:0 12px 24px -18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+      .pip-thumb{width:26px;height:36px;object-fit:cover;border-radius:3px 5px 5px 3px;flex-shrink:0;box-shadow:0 5px 12px rgba(0,0,0,.4),-3px 0 0 -1px rgba(255,255,255,.3)}
+      .pip-book-info{min-width:0;flex:1}
+      .pip-book-info b{display:block;font-size:11px;line-height:1.25;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pip-progress{height:4px;border-radius:999px;background:var(--progress-bg);margin-top:6px;overflow:hidden;box-shadow:inset 0 1px 1px rgba(0,0,0,.22)}
+      .pip-progress span{display:block;height:100%;border-radius:inherit;background:var(--bar);transition:width .4s ease;box-shadow:0 0 8px rgba(255,150,90,.45)}
+      .pip-empty{display:flex;align-items:center;gap:9px;font-size:10.5px;color:var(--soft);width:100%}
+      .pip-empty-mark{display:grid;place-items:center;width:26px;height:36px;border-radius:3px 5px 5px 3px;border:1px solid var(--card-line);background:var(--card-bg);font-family:Fraunces,Georgia,serif;font-size:11px;color:var(--accent);box-shadow:0 5px 12px rgba(0,0,0,.3)}
+      @media (prefers-reduced-motion:reduce){body,.pip-bg,.pip-progress span,.pip-ctl,.pip-ring-dial,.pip-ambient{transition:none}body:not(.is-paused) .pip-dot{animation:none}}
+    </style></head><body data-bg="${initialBg}"><div class="pip-ambient" id="pip-ambient" aria-hidden="true"></div><div class="pip-top"><span class="pip-brand"><i class="pip-dot"></i>InkWell</span><span class="pip-bgs" role="group" aria-label="Timer background">${PIP_BACKGROUNDS.map((b) => `<button type="button" class="pip-bg${b.id === initialBg ? " active" : ""}" data-bg="${b.id}" title="Background: ${b.label}" aria-label="Background: ${b.label}" aria-pressed="${b.id === initialBg ? "true" : "false"}" style="background:${b.swatch}"></button>`).join("")}</span><span class="pip-clock" id="pip-clock"></span></div><div id="pip-root"></div></body></html>`);
+    doc.close();
+    const applyBg = (id, save) => {
+      const b = PIP_BACKGROUNDS.find((x) => x.id === id) || PIP_BACKGROUNDS[0];
+      doc.body.dataset.bg = b.id;
+      doc.querySelectorAll(".pip-bg").forEach((el) => {
+        const on = el.dataset.bg === b.id;
+        el.classList.toggle("active", on);
+        el.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      if (save) { state.settings.pipBg = b.id; persist("settings"); }
+    };
+    doc.querySelectorAll(".pip-bg").forEach((el) => el.addEventListener("click", () => applyBg(el.dataset.bg, true)));
+    applyBg(initialBg, false);
+    const startedAt = Date.now();
+    let elapsedBeforePause = 0;
+    let runningSince = startedAt;
+    let paused = false;
+    const dayKey = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const setPaused = (next) => {
+      if (next === paused) return;
+      if (next) { elapsedBeforePause += Date.now() - runningSince; paused = true; }
+      else { runningSince = Date.now(); paused = false; }
+      doc.body.classList.toggle("is-paused", paused);
+      const pb = doc.getElementById("pip-pause"), cb = doc.getElementById("pip-continue");
+      if (pb) pb.disabled = paused;
+      if (cb) cb.disabled = !paused;
+      const lbl = doc.getElementById("pip-session-label");
+      if (lbl) lbl.textContent = paused ? "paused" : "session";
+      tick();
+    };
+    doc.getElementById("pip-root").addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest("[data-pip]");
+      if (!btn) return;
+      setPaused(btn.getAttribute("data-pip") === "pause");
+    });
+    const tick = () => {
+      if (win.closed) { clearInterval(window.__pipTimer); window.__pipTimer = null; window.__pipWin = null; return; }
+      const now = new Date();
+      const elapsed = Math.max(0, Math.floor((elapsedBeforePause + (paused ? 0 : Date.now() - runningSince)) / 1000));
+      const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+      const ss = String(elapsed % 60).padStart(2, "0");
+      const minutes = state.readingMinutes || {};
+      const todayMin = minutes[dayKey(now)] || 0;
+      let weekMin = 0;
+      for (let i = 0; i < 7; i++) { const d = new Date(now); d.setDate(now.getDate() - i); weekMin += minutes[dayKey(d)] || 0; }
+      const sessions = state.readingSessions || {};
+      let streak = 0;
+      for (let i = 0; i < 365; i++) { const d = new Date(now); d.setDate(now.getDate() - i); if ((sessions[dayKey(d)] || 0) > 0) streak += 1; else break; }
+      const progIds = Object.keys(state.progress || {});
+      let current = "", pct = 0, cover = "";
+      if (progIds.length) {
+        const latest = progIds.sort((a, b) => ((state.progress[b] || {}).at || 0) - ((state.progress[a] || {}).at || 0))[0];
+        const story = findStory(latest);
+        if (story) { current = story.title; pct = Math.round((state.progress[latest] || {}).percent || 0); cover = story.cover ? new URL(story.cover, location.href).href : ""; }
+      }
+      const root = doc.getElementById("pip-root");
+      const clock = doc.getElementById("pip-clock");
+      if (clock) clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      if (!root) return;
+      if (root.dataset.ready !== "1") {
+        root.dataset.ready = "1";
+        root.innerHTML = `<div class="pip-hero">
+            <div class="pip-hero-copy">
+              <div class="pip-time"><span id="pip-session">00:00</span><small id="pip-session-label">session</small></div>
+              <div class="pip-controls"><button type="button" class="pip-ctl" id="pip-pause" data-pip="pause" aria-label="Pause timer"><svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="3" height="8" rx="1"/><rect x="6" y="1" width="3" height="8" rx="1"/></svg>Pause</button><button type="button" class="pip-ctl" id="pip-continue" data-pip="continue" aria-label="Continue timer"><svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Continue</button></div>
+            </div>
+            <div class="pip-ring"><div class="pip-ring-dial" id="pip-ring" style="--p:0"><span id="pip-ring-cover"><span class="pip-ring-cover aa">Aa</span></span></div><span class="pip-pct" id="pip-pct">—</span></div>
+          </div>
+          <div class="pip-grid"><div class="pip-cell"><strong id="pip-today">0</strong><span>min today</span></div><div class="pip-cell"><strong id="pip-week">0</strong><span>this week</span></div><div class="pip-cell"><strong id="pip-streak">0</strong><span>day streak</span></div></div>
+          <div class="pip-book" id="pip-book"></div>`;
+      }
+      const setText = (id, val) => { const el = doc.getElementById(id); if (el && el.textContent !== String(val)) el.textContent = String(val); };
+      setText("pip-session", mm + ":" + ss);
+      setText("pip-session-label", paused ? "paused" : "session");
+      const pb = doc.getElementById("pip-pause"), cb = doc.getElementById("pip-continue");
+      if (pb && pb.disabled !== paused) pb.disabled = paused;
+      if (cb && cb.disabled !== !paused) cb.disabled = !paused;
+      if (doc.body.classList.contains("is-paused") !== paused) doc.body.classList.toggle("is-paused", paused);
+      setText("pip-today", todayMin);
+      setText("pip-week", weekMin);
+      setText("pip-streak", streak);
+      const ring = doc.getElementById("pip-ring");
+      if (ring) ring.style.setProperty("--p", current ? Math.max(0, Math.min(100, pct)) : 0);
+      setText("pip-pct", current ? pct + "%" : "—");
+      const ambient = doc.getElementById("pip-ambient");
+      if (ambient) {
+        ambient.classList.toggle("on", !!cover);
+        if (cover && ambient.dataset.cover !== cover) { ambient.dataset.cover = cover; ambient.style.setProperty("--pip-cover", `url("${cover}")`); }
+      }
+      const ringCover = doc.getElementById("pip-ring-cover");
+      if (ringCover) {
+        const rkey = current ? current + "|" + cover : "none";
+        if (ringCover.dataset.key !== rkey) {
+          ringCover.dataset.key = rkey;
+          ringCover.innerHTML = cover ? `<img class="pip-ring-cover" src="${esc(cover)}" alt="" onerror="this.style.display='none'">` : `<span class="pip-ring-cover aa">Aa</span>`;
+        }
+      }
+      const bookEl = doc.getElementById("pip-book");
+      if (bookEl) {
+        const key = current ? current + "|" + pct + "|" + cover : "none";
+        if (bookEl.dataset.key !== key) {
+          bookEl.dataset.key = key;
+          bookEl.innerHTML = current
+            ? `${cover ? `<img class="pip-thumb" src="${esc(cover)}" alt="" onload="if(this.naturalWidth<40)this.style.display='none'" onerror="this.style.display='none'">` : ""}<div class="pip-book-info"><b>${esc(current)}</b><div class="pip-progress"><span style="width:${Math.max(2, Math.min(100, pct))}%"></span></div></div>`
+            : `<div class="pip-empty"><span class="pip-empty-mark">Aa</span><span>Pick a book and start reading</span></div>`;
+        }
+      }
+    };
+    tick();
+    window.__pipTimer = setInterval(tick, 1000);
+  }
+
+  function updatePipButtons() {
+    const ok = "documentPictureInPicture" in window;
+    document.querySelectorAll('[data-action="pip-widget"]').forEach((b) => { b.hidden = !ok; });
+  }
+
   function homeWidgetTileHTML(w) {
-    return `<div class="stat-widget home-widget" draggable="true" data-widget-drag="${w.id}" data-widget="${w.id}">
-      <span class="sw-grip" aria-hidden="true">⋮⋮</span>
+    return `<div class="stat-widget home-widget" draggable="false" data-widget-drag="${w.id}" data-widget="${w.id}">
+      <span class="sw-grip" draggable="true" aria-hidden="true">⋮⋮</span>
       <span class="sw-icon" aria-hidden="true">${w.icon}</span>
       <strong class="sw-value">${w.value}</strong>
       <span class="sw-label">${esc(w.label)}</span>
       <span class="sw-sub">${esc(w.sub)}</span>
-      <button type="button" class="sw-remove" data-action="remove-home-widget" data-widget="${w.id}" aria-label="Remove ${esc(w.label)} from home">×</button>
+      <button type="button" class="sw-remove" draggable="false" data-action="remove-home-widget" data-widget="${w.id}" aria-label="Remove ${esc(w.label)} from home">×</button>
     </div>`;
   }
 
   function homeWidgetsSectionHTML() {
-    if (!state.cloudUser) return "";
+    // Show widgets for all users (signed in or not) using local data.
     const all = statWidgets();
     const byId = {};
     all.forEach((w) => { byId[w.id] = w; });
@@ -951,41 +1498,86 @@
     return `<section class="home-widgets-section" aria-label="Your stat widgets">
       <div class="section-head"><h2>Your stats</h2><a class="see-all" href="#/stats">Stats &amp; widgets ${ICON.arrowRight}</a></div>
       <div class="home-widget-grid" data-widget-drop="home">
-        ${pinned.length ? pinned.map(homeWidgetTileHTML).join("") : `<div class="home-widget-empty"><p>No stat widgets yet. Open Stats and drag a widget here, or tap Add to home.</p><a class="btn btn-ghost btn-sm" href="#/stats">Open Stats</a></div>`}
+        ${pinned.length ? pinned.map(homeWidgetTileHTML).join("") : `<div class="home-widget-empty"><p class="home-widget-empty-title">No stat widgets yet</p><p>Open Stats and tap Add to home on any widget to pin it here. Drag them to reorder.</p><a class="btn btn-primary btn-sm" href="#/stats">Open Stats</a></div>`}
       </div>
     </section>`;
   }
 
   function viewStats() {
-    if (!state.cloudUser) {
-      return `<div class="container">
-        <div class="page-head"><h1>Your stats</h1><p class="page-sub">Sign in to see your reading stats and add widgets to your home screen.</p></div>
-        <div class="empty"><h3>Sign in to see your stats</h3><p>Your stats are private to your account. Sign in or create an account to start tracking.</p><a class="btn btn-primary" href="#/library">Sign in</a></div>
-      </div>`;
-    }
     const all = statWidgets();
     const byId = {};
     all.forEach((w) => { byId[w.id] = w; });
     const pinned = state.homeWidgets || [];
     const pinnedWidgets = pinned.map((id) => byId[id]).filter(Boolean);
+    // Goals & streaks data.
+    const sessions = state.readingSessions || {};
+    const minutesMap = state.readingMinutes || {};
+    const today = new Date();
+    const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+    let streak = 0;
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if ((sessions[key] || 0) > 0) streak += 1; else break;
+    }
+    let longest = 0, cur = 0;
+    for (let i = 59; i >= 0; i--) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if ((sessions[key] || 0) > 0) { cur += 1; longest = Math.max(longest, cur); } else { cur = 0; }
+    }
+    const todayMinutes = minutesMap[todayKey] || 0;
+    const weekMinutes = Object.keys(minutesMap).reduce((acc, k) => {
+      const d = new Date(k + "T00:00:00"); const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 6); cutoff.setHours(0,0,0,0);
+      return d >= cutoff ? acc + (minutesMap[k] || 0) : acc;
+    }, 0);
+    const dailyGoal = state.settings.dailyGoalMinutes || 0;
+    const weeklyGoal = state.settings.weeklyGoalMinutes || 0;
+    const daysThisWeek = [0,1,2,3,4,5,6].map((i) => {
+      const d = new Date(today); d.setDate(today.getDate() - (6 - i));
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      return { label: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0,2), count: sessions[key] || 0, mins: minutesMap[key] || 0 };
+    });
+    const maxDayMins = Math.max(1, ...daysThisWeek.map((d) => d.mins));
     return `<div class="container stats-page">
-      <div class="page-head">
-        <h1>Your stats</h1>
-        <p class="page-sub">A separate space for your reading numbers. Drag a widget to your home screen, or use the button.</p>
+      <div class="page-head stats-head">
+        <div><h1>Your stats</h1>
+        <p class="page-sub">A separate space for your reading numbers. Drag a widget to your home screen, or use the button.</p></div>
+        <button type="button" class="btn btn-primary" data-action="pip-widget">⧉ Pop out widget</button>
       </div>
+      <section class="goals-card" style="margin-bottom:24px">
+        <h2>Goals &amp; streaks</h2>
+        <div class="goals-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0">
+          <div class="goal-tile"><strong>${streak}</strong><span>day streak</span></div>
+          <div class="goal-tile"><strong>${longest}</strong><span>best streak</span></div>
+          <div class="goal-tile"><strong>${todayMinutes}</strong><span>min today</span></div>
+          <div class="goal-tile"><strong>${weekMinutes}</strong><span>min this week</span></div>
+        </div>
+        ${dailyGoal > 0 ? `<p class="page-sub page-sub-tight">Daily goal: ${todayMinutes} / ${dailyGoal} min${todayMinutes >= dailyGoal ? " · reached" : ""}</p><div class="card-progress" style="margin:4px 0 12px"><span style="width:${Math.min(100, Math.round((todayMinutes / dailyGoal) * 100))}%"></span></div>` : ""}
+        ${weeklyGoal > 0 ? `<p class="page-sub page-sub-tight">Weekly goal: ${weekMinutes} / ${weeklyGoal} min${weekMinutes >= weeklyGoal ? " · reached" : ""}</p><div class="card-progress" style="margin:4px 0 12px"><span style="width:${Math.min(100, Math.round((weekMinutes / weeklyGoal) * 100))}%"></span></div>` : ""}
+        <div class="week-bars" style="display:flex;gap:6px;align-items:flex-end;height:60px;margin-top:8px">
+          ${daysThisWeek.map((d) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:${Math.round((d.mins / maxDayMins) * 48)}px;background:var(--accent,#d04200);border-radius:4px;min-height:${d.mins ? 4 : 0}px"></div><span style="font-size:10px;color:var(--muted)">${d.label}</span></div>`).join("")}
+        </div>
+        <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="page-sub page-sub-tight" style="margin:0">Daily goal:</span>
+          ${[0,5,15,30].map((m) => `<button type="button" class="btn btn-ghost btn-sm ${dailyGoal === m ? "active" : ""}" data-action="set-daily-goal" data-min="${m}">${m === 0 ? "Off" : m + " min"}</button>`).join(" ")}
+          <span class="page-sub page-sub-tight" style="margin:0 0 0 12px">Weekly:</span>
+          ${[0,30,60,120].map((m) => `<button type="button" class="btn btn-ghost btn-sm ${weeklyGoal === m ? "active" : ""}" data-action="set-goal" data-min="${m}">${m === 0 ? "Off" : m + " min"}</button>`).join(" ")}
+        </div>
+      </section>
       <div class="stats-layout">
         <section class="stat-shelf" aria-label="All stats">
-          <div class="section-head"><h2>Stats section</h2><span class="pick-sub">Drag a widget to the home screen</span></div>
+          <div class="section-head"><h2>Stats section</h2><span class="pick-sub">Drag a widget to the home screen, or tap Add to home</span></div>
           <div class="stat-widget-grid">
             ${all.map((w) => {
               const on = pinned.indexOf(w.id) >= 0;
-              return `<div class="stat-widget${on ? " is-pinned" : ""}" draggable="true" data-widget-drag="${w.id}" data-widget="${w.id}">
-                <span class="sw-grip" aria-hidden="true">⋮⋮</span>
+              return `<div class="stat-widget${on ? " is-pinned" : ""}" draggable="false" data-widget-drag="${w.id}" data-widget="${w.id}">
+                <span class="sw-grip" draggable="true" aria-hidden="true">⋮⋮</span>
                 <span class="sw-icon" aria-hidden="true">${w.icon}</span>
                 <strong class="sw-value">${w.value}</strong>
                 <span class="sw-label">${esc(w.label)}</span>
                 <span class="sw-sub">${esc(w.sub)}</span>
-                <button type="button" class="sw-btn btn btn-ghost btn-sm" data-action="toggle-home-widget" data-widget="${w.id}" aria-pressed="${on}">${on ? "Remove from home" : "Add to home"}</button>
+                <button type="button" class="sw-btn btn btn-ghost btn-sm" draggable="false" data-action="toggle-home-widget" data-widget="${w.id}" aria-pressed="${on}" title="${on ? "Remove from home" : "Add to home"}" aria-label="${on ? "Remove " + esc(w.label) + " from home" : "Add " + esc(w.label) + " to home"}">${on ? "Remove" : "Add to home"}</button>
               </div>`;
             }).join("")}
           </div>
@@ -993,7 +1585,7 @@
         <section class="stat-home-panel" aria-label="Your home screen widgets">
           <div class="section-head"><h2>Home screen</h2><a class="see-all" href="#/home">Open home ${ICON.arrowRight}</a></div>
           <div class="home-widget-grid" data-widget-drop="home" id="stats-home-grid">
-            ${pinnedWidgets.length ? pinnedWidgets.map(homeWidgetTileHTML).join("") : `<div class="home-widget-empty"><p>Drop a widget here to add it to your home screen.</p></div>`}
+            ${pinnedWidgets.length ? pinnedWidgets.map(homeWidgetTileHTML).join("") : `<div class="home-widget-empty"><p>Tap Add to home on any widget to pin it here.</p></div>`}
           </div>
         </section>
       </div>
@@ -1068,16 +1660,30 @@
 
   function viewHome() {
     const stories = allStories();
-    const trending = stories.slice().sort((a, b) => b.reads - a.reads).slice(0, 8);
-    const fresh = NEW_IDS.map(findStory).filter(Boolean);
+    const phone = (typeof window !== "undefined" && window.innerWidth <= 600);
+    const shownIds = new Set();
+    const trending = stories.slice().sort((a, b) => b.reads - a.reads).filter((s) => !shownIds.has(s.id)).slice(0, phone ? 4 : 6);
+    trending.forEach((s) => shownIds.add(s.id));
+    const fresh = NEW_IDS.map(findStory).filter(Boolean).filter((s) => !shownIds.has(s.id)).slice(0, phone ? 3 : 6);
+    fresh.forEach((s) => shownIds.add(s.id));
+    const trendingIds = new Set(trending.map((s) => s.id));
+    const freshIds = new Set(fresh.map((s) => s.id));
     const featured = findStory(FEATURED_ID);
-    const ongoing = stories.filter((s) => !s.complete).slice(0, 4);
+    const featuredShown = featured && shownIds.has(featured.id);
+    if (featured && !featuredShown) shownIds.add(featured.id);
+    const ongoing = stories.filter((s) => !s.complete && !shownIds.has(s.id)).slice(0, phone ? 3 : 4);
+    ongoing.forEach((s) => shownIds.add(s.id));
     const daySeed = new Date().getFullYear() * 10000 + (new Date().getMonth() + 1) * 100 + new Date().getDate();
-    const bookOfDay = stories[Math.abs(hashStr(String(daySeed))) % stories.length];
+    let bookOfDay = stories[Math.abs(hashStr(String(daySeed))) % stories.length];
+    if (bookOfDay && shownIds.has(bookOfDay.id)) {
+      bookOfDay = stories.find((s) => !shownIds.has(s.id)) || bookOfDay;
+    }
+    if (bookOfDay) shownIds.add(bookOfDay.id);
     const cont = Object.keys(state.progress)
       .map((id) => ({ story: findStory(id), prog: state.progress[id] }))
-      .filter((x) => x.story && x.prog)
-      .sort((a, b) => (b.prog.at || 0) - (a.prog.at || 0));
+      .filter((x) => x.story && x.prog && !shownIds.has(x.story.id))
+      .sort((a, b) => (b.prog.at || 0) - (a.prog.at || 0)).slice(0, phone ? 4 : 6);
+    cont.forEach((x) => shownIds.add(x.story.id));
     // Weekly reading activity (from real progress timestamps).
     const sessions = state.readingSessions || {};
     const today = new Date();
@@ -1114,11 +1720,27 @@
     const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
     const todayMinutes = (state.readingMinutes || {})[todayKey] || 0;
     const dailyGoalMin = state.settings.dailyGoalMinutes || 0;
-    const heroPool = ["dracula", "frankenstein", "dorian-gray", "pride-prejudice", "sherlock-holmes", "alice-wonderland", "jane-eyre", "moby-dick", "great-expectations", "the-adventures-of-huckleberry-finn", "the-war-of-the-worlds", "little-women"].map(findStory).filter(Boolean);
+    const heroPool = [];
+    const heroSeen = new Set();
+    const addHero = (s) => { if (s && s.cover && !heroSeen.has(s.id)) { heroSeen.add(s.id); heroPool.push(s); } };
+    ["dracula", "frankenstein", "dorian-gray", "pride-prejudice", "sherlock-holmes", "alice-wonderland", "jane-eyre", "moby-dick", "great-expectations", "the-adventures-of-huckleberry-finn", "the-war-of-the-worlds", "little-women"].forEach((id) => addHero(findStory(id)));
+    addHero(featured);
+    addHero(bookOfDay);
+    stories.slice().sort((a, b) => b.reads - a.reads).forEach((s) => { if (heroPool.length < 24) addHero(s); });
     window.__heroSets = [];
     for (let hi = 0; hi + 2 < heroPool.length; hi += 3) window.__heroSets.push(heroPool.slice(hi, hi + 3));
     if (!window.__heroSets.length && heroPool.length) window.__heroSets.push(heroPool);
-    const heroCovers = window.__heroSets[0] || [];
+    if (typeof window.__heroIdx !== "number") window.__heroIdx = 0;
+    if (window.__heroSets.length) window.__heroIdx = window.__heroIdx % window.__heroSets.length;
+    const heroCovers = window.__heroSets[window.__heroIdx] || [];
+    // Cover-only strip: popular + interesting books.
+    const coverPicks = [];
+    const coverSeen = new Set();
+    stories.slice().sort((a, b) => (b.reads || 0) - (a.reads || 0)).slice(0, 8).forEach((s) => { if (s && s.id && !coverSeen.has(s.id)) { coverSeen.add(s.id); coverPicks.push(s); } });
+    stories.slice().sort(() => Math.random() - 0.5).slice(0, 12).forEach((s) => { if (s && s.id && !coverSeen.has(s.id) && coverPicks.length < 16) { coverSeen.add(s.id); coverPicks.push(s); } });
+    const authorCount = new Set(stories.map((s) => s.author && s.author.name).filter(Boolean)).size;
+    const activeGenres = GENRES.filter((g) => stories.some((s) => s.genre === g));
+    const totalReads = stories.reduce((n, s) => n + (s.reads || 0), 0);
     // "Because you read..." recommendations (from real progress + saved).
     const readIds = new Set(Object.keys(state.progress));
     const savedSet = new Set(state.saved);
@@ -1128,17 +1750,22 @@
     const topGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]).slice(0, 3);
     const becauseReason = cont.length ? "Because you read " + cont[0].story.title : (topGenres.length ? "Picked for fans of " + topGenres[0] : "");
     const becauseItems = topGenres.length
-      ? allStories().filter((s) => topGenres.indexOf(s.genre) >= 0 && !readIds.has(s.id) && !savedSet.has(s.id)).sort((a, b) => b.reads - a.reads).slice(0, 6)
+      ? allStories().filter((s) => topGenres.indexOf(s.genre) >= 0 && !readIds.has(s.id) && !savedSet.has(s.id) && !shownIds.has(s.id)).sort((a, b) => b.reads - a.reads).slice(0, phone ? 4 : 6)
       : [];
-    const acc = state.account;
+    becauseItems.forEach((s) => shownIds.add(s.id));
+    const acc = state.cloudUser ? state.account : null;
     const hour = localHour(acc && acc.tz);
-    const picks = acc ? picksForAccount(acc, 5) : [];
+    const picksRaw = acc ? picksForAccount(acc, 8) : [];
+    const picks = picksRaw.filter((s) => !shownIds.has(s.id)).slice(0, phone ? 4 : 6);
+    picks.forEach((s) => shownIds.add(s.id));
     const favText = acc && acc.genres && acc.genres.length ? acc.genres.slice(0, 2).join(" & ") : "";
     const placeShort = acc ? [acc.city, acc.country].filter(Boolean).join(", ") : "";
     const eyebrow = acc ? greetingWord(hour) + ", " + String(acc.name || "reader").split(" ")[0] : "Stories that stay with you";
+    const hasMoreBooks = window.__catalogInfo && window.__catalogInfo.extraLoaded < window.__catalogInfo.extraTotal;
+    const countLabel = window.__deferredDone ? stories.length.toLocaleString() + (hasMoreBooks ? "+ stories in Browse" : " stories") : (stories.length > 1000 ? stories.length.toLocaleString() + "+ stories" : "Loading library…");
     const noteText = placeShort
-      ? "<span class=\"hero-note-part\">Reading from <strong>" + esc(placeShort) + "</strong></span> <span class=\"hero-note-part\">· " + stories.length + " stories · " + GENRES.length + " genres</span>"
-      : "<span class=\"hero-note-part\">" + stories.length + " stories · " + GENRES.length + " genres · free to read</span>";
+      ? "<span class=\"hero-note-part\">Reading from <strong>" + esc(placeShort) + "</strong></span> <span class=\"hero-note-part\">· " + countLabel + " · " + activeGenres.length + " genres</span>"
+      : "<span class=\"hero-note-part\">" + countLabel + " · " + activeGenres.length + " genres · free to read</span>";
 
     return `<div class="container">
       <section class="hero">
@@ -1153,6 +1780,15 @@
           <p class="hero-note">${noteText}</p>
         </div>
         <div class="hero-fan" aria-hidden="true">${heroCovers.map((s) => coverHTML(s, "cover-plain", true)).join("")}</div>
+      </section>
+
+
+      <section class="library-strip" aria-label="InkWell library stats">
+        <div class="ls-item"><strong>${fmt(stories.length)}</strong><span>books</span></div>
+        <div class="ls-item"><strong>${activeGenres.length}</strong><span>genres</span></div>
+        <div class="ls-item"><strong>${fmt(authorCount)}</strong><span>authors</span></div>
+        <div class="ls-item"><strong>${fmt(totalReads)}</strong><span>reads</span></div>
+        <button type="button" class="ls-pip" data-action="pip-widget" title="Open a small draggable reading timer window">⧉ <span>Pop out timer</span></button>
       </section>
 
       ${homeWidgetsSectionHTML()}
@@ -1187,7 +1823,7 @@
         <div class="shelf">${picks.map((s) => cardHTML(s)).join("")}</div>
       </section>` : ""}
 
-      ${featured ? featuredHTML(featured) : ""}
+      ${featured && !featuredShown ? featuredHTML(featured) : ""}
 
       ${bookOfDay ? `
       <section class="featured mt-24">
@@ -1212,21 +1848,30 @@
       </section>
 
       <section>
-        <div class="section-head"><h2>New &amp; noteworthy</h2><a href="#/browse?sort=new" class="see-all">See all ${ICON.arrowRight}</a></div>
-        <div class="shelf">${fresh.map((s) => cardHTML(s, { badge: "New", badgeClass: "badge-new" })).join("")}</div>
+        <div class="section-head"><h2>Noteworthy reads</h2><a href="#/browse?sort=reads" class="see-all">See all ${ICON.arrowRight}</a></div>
+        <div class="shelf">${fresh.map((s) => cardHTML(s)).join("")}</div>
+      </section>
+
+      <section class="edu-promo">
+        <div class="section-head"><h2>School, college & study</h2><a href="#/education" class="see-all">Open study section ${ICON.arrowRight}</a></div>
+        <a class="edu-promo-card" href="#/education">
+          <span class="edu-promo-icon" aria-hidden="true">${(GENRE_META.Education || GENRE_META.Fantasy).icon}</span>
+          <span class="edu-promo-text"><strong>NCERT, CBSE & reference books for every class</strong><span class="muted">Textbooks and study guides for Class 6 to Class 12, plus college and exam books.</span></span>
+          <span class="btn btn-primary btn-sm">Open</span>
+        </a>
       </section>
 
       <section>
         <div class="section-head"><h2>Browse by genre</h2></div>
         <div class="genre-grid">
-          ${GENRES.filter((g) => stories.some((s) => s.genre === g)).map((g) => { const n = stories.filter((s) => s.genre === g).length; const m = GENRE_META[g] || GENRE_META.Fantasy; return `<a class="genre-tile" href="#/browse?genre=${encodeURIComponent(g)}" style="--g-bg:${m.bg};--g-fg:${m.fg}"><span class="genre-icon">${m.icon}</span><span class="genre-name">${esc(g)}</span><span class="genre-count">${n} ${n === 1 ? "story" : "stories"}</span><span class="genre-arrow">${ICON.arrowRight}</span></a>`; }).join("")}
+          ${GENRES.map((g) => { const n = Math.max((window.GENRE_COUNTS && window.GENRE_COUNTS[g]) || 0, stories.filter((s) => s.genre === g).length); const m = GENRE_META[g] || GENRE_META.Fantasy; const href = g === "Education" ? "#/education" : ("#/browse?genre=" + encodeURIComponent(g)); const hasExact = window.GENRE_COUNTS && Object.prototype.hasOwnProperty.call(window.GENRE_COUNTS, g); const countLabel = (!hasExact && n === 0) ? "Tap to load" : (n + " " + (n === 1 ? "story" : "stories")); return `<a class="genre-tile" href="${href}" style="--g-bg:${m.bg};--g-fg:${m.fg}"><span class="genre-icon">${m.icon}</span><span class="genre-name">${esc(g)}</span><span class="genre-count">${countLabel}</span><span class="genre-arrow">${ICON.arrowRight}</span></a>`; }).join("")}
         </div>
       </section>
 
       ${ongoing.length ? `
       <section>
         <div class="section-head"><h2>Still being written</h2><a href="#/browse?status=ongoing" class="see-all">See all ${ICON.arrowRight}</a></div>
-        <div class="row-list">${ongoing.map(rowHTML).join("")}</div>
+        <div class="row-list">${ongoing.map((s) => rowHTML(s)).join("")}</div>
       </section>` : ""}
 
       <section class="cta-band">
@@ -1240,6 +1885,7 @@
   }
 
   function viewBrowse(params) {
+    const catalogLoading = !window.__deferredDone;
     const q = (params.get("q") || "").trim();
     const genre = params.get("genre") || "";
     const sort = params.get("sort") || "reads";
@@ -1250,11 +1896,20 @@
     if (status === "ongoing") list = list.filter((s) => !s.complete);
     const words = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
     if (q) {
-      list = list.filter((s) => {
-        const chapterText = (s.chapters || []).map((c) => (c.title || "") + " " + (c.body || "")).join(" ").slice(0, 4000);
-        const haystack = [s.title, s.author.name, s.author.handle, s.genre, s.desc, (s.tags || []).join(" "), chapterText].join(" ").toLowerCase();
-        return words.every((w) => haystack.indexOf(w) >= 0);
-      });
+      const haystackFor = (s) => {
+        if (!s.__searchHaystack) {
+          const chapterText = (s.chapters || []).map((c) => (c.title || "") + " " + (c.body || "")).join(" ").slice(0, 2000);
+          s.__searchHaystack = [s.title, s.author.name, s.author.handle, s.genre, s.desc, (s.tags || []).join(" "), chapterText].join(" ").toLowerCase();
+        }
+        return s.__searchHaystack;
+      };
+      const exact = list.filter((s) => words.every((w) => haystackFor(s).indexOf(w) >= 0));
+      if (exact.length) {
+        list = exact;
+      } else {
+        // Fuzzy fallback so small typos still return useful books.
+        list = list.filter((s) => words.every((w) => fuzzyWordMatch(haystackFor(s), w)));
+      }
     }
     if (q && sort === "reads") {
       // rank by relevance: title match first, then author, then others
@@ -1274,6 +1929,7 @@
     } else if (sort === "votes") list.sort((a, b) => b.votes - a.votes);
     else if (sort === "az") list.sort((a, b) => a.title.localeCompare(b.title));
     else if (sort === "parts") list.sort((a, b) => b.chapters.length - a.chapters.length);
+    else if (sort === "short") list.sort((a, b) => a.chapters.length - b.chapters.length);
     else if (sort === "new") {
       const rank = (x) => { const i = NEW_IDS.indexOf(x.id); return i < 0 ? NEW_IDS.length : i; };
       list.sort((a, b) => rank(a) - rank(b) || b.reads - a.reads);
@@ -1289,18 +1945,26 @@
     };
 
     const total = allStories().length;
-    const pageSize = 48;
+    const extraInfo = window.__catalogInfo || { extraLoaded: 0, extraTotal: 0, loading: false };
+    const extraLeft = Math.max(0, extraInfo.extraTotal - extraInfo.extraLoaded);
+    const genrePending = !!(genre && window.__genreFiles && window.__genreFiles[genre] && window.__genrePending && window.__genrePending(genre));
+    const pageSize = 30;
     const requested = Number(params.get("n"));
     const shown = Math.min(list.length, Number.isFinite(requested) && requested > 0 ? Math.max(pageSize, requested) : pageSize);
     const activeGenre = genre || "";
-    const sortLabels = { reads: "Most read", votes: "Most voted", parts: "Most parts", new: "Newest first", az: "Title A–Z" };
+    const sortLabels = { reads: "Most read", votes: "Most voted", parts: "Most parts", short: "Shortest first", new: "Newest first", az: "Title A–Z" };
 
-    return `<div class="container">
+    return `<div class="container browse-page">
       ${browseStageHTML(list)}
       <div class="page-head">
         <h1>Browse stories</h1>
-        <p class="page-sub">Find your next read by genre, title, author or tag.</p>
+        <p class="page-sub">Find your next read by genre, title, author or tag.${catalogLoading ? " Loading the main catalog in the background…" : ""}</p>
       </div>
+      ${!catalogLoading && extraLeft ? `<div class="extra-books-bar">
+        <div><strong>${extraLeft > 1 ? "More books are ready to load." : "One more batch of books is ready."}</strong>
+        <span class="muted">Extra books stay off your device until you ask, so the site stays fast. Tap the button to add the next batch to search and browse.</span></div>
+        <button type="button" class="btn btn-primary btn-sm" data-action="load-more-books">${q ? "Search more books" : "Load more books"}</button>
+      </div>` : ""}
 
       <div class="browse-controls">
         <form class="browse-search" id="browse-form" role="search">
@@ -1310,12 +1974,13 @@
         </form>
         <div class="chips" role="group" aria-label="Filter by genre">
           <a class="chip ${!genre && !q ? "active" : ""}" href="#/browse">All genres</a>
-          ${GENRES.filter((g) => allStories().some((s) => s.genre === g)).map((g) => `<a class="chip ${activeGenre === g ? "active" : ""}" href="${urlFor({ genre: activeGenre === g ? "" : g })}">${esc(g)}</a>`).join("")}
+          ${GENRES.filter((g) => g !== "Education").map((g) => `<a class="chip ${activeGenre === g ? "active" : ""}" href="${urlFor({ genre: activeGenre === g ? "" : g })}">${esc(g)}</a>`).join("")}
+          <a class="chip" href="#/education">Education</a>
         </div>
       </div>
 
       <div class="results-bar">
-        <p class="results-count">${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total})</span></p>
+        <p class="results-count">${genrePending ? "Loading " + esc(genre) + " books… " : ""}${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total} loaded${extraLeft ? " · more books can be loaded" : ""})</span></p>
         <label class="sort-wrap">Sort by
           <select id="sort-select" aria-label="Sort stories">
             ${Object.keys(sortLabels).map((k) => `<option value="${k}" ${sort === k ? "selected" : ""}>${sortLabels[k]}</option>`).join("")}
@@ -1327,7 +1992,7 @@
         ? `<div class="grid">${list.slice(0, shown).map((s) => cardHTML(s)).join("")}</div>
         ${shown < list.length ? `<div class="load-more-wrap"><a class="btn btn-ghost" href="${urlFor({ n: Math.min(list.length, shown + pageSize) })}">Load more (${list.length - shown} remaining)</a></div>` : ""}
         <div class="spacer-56"></div>`
-        : emptyState("No stories match", "Try a different search word, or clear the filters to see every story.", "#/browse", "Clear filters")}
+        : (genrePending ? `<div class="empty"><h3>Loading ${esc(genre)} books…</h3><p>This category is loading now. It will show in a few seconds.</p></div>` : emptyState("No stories match", "Try a different search word, or clear the filters to see every story.", "#/browse", "Clear filters"))}
     </div>`;
   }
 
@@ -1337,11 +2002,12 @@
       .slice(0, 3);
     const phones = picks.map((s, i) => `
       <a class="stage-phone phone-${i + 1}" href="#/story/${s.id}" aria-label="Open ${esc(s.title)}" style="--r:${[-7, 2, 8][i]}deg;--z:${[1, 3, 2][i]};--fd:${[7.2, 6.4, 8.1][i]}s;--fdel:${[0, -2.4, -4.6][i]}s">
-        <div class="phone-bezel">
-          <span class="phone-notch" aria-hidden="true"></span>
-          <div class="phone-screen">${coverHTML(s, "cover-plain")}<span class="phone-glare" aria-hidden="true"></span></div>
-          <div class="phone-foot"><strong>${esc(s.title)}</strong><span>${esc(s.author.name)}</span></div>
-        </div>
+        <span class="stage-book">
+          <span class="stage-book-pages" aria-hidden="true"></span>
+          <span class="stage-book-cover">${coverHTML(s, "cover-plain")}<span class="stage-book-shade" aria-hidden="true"></span></span>
+          <span class="stage-book-edge" aria-hidden="true"></span>
+        </span>
+        <span class="phone-foot"><strong>${esc(s.title)}</strong><span>${esc(s.author.name)}</span></span>
       </a>`).join("");
     return `<section class="browse-stage" aria-label="Featured books">
       <div class="stage-beams" aria-hidden="true"></div>
@@ -1349,8 +2015,8 @@
       <div class="stage-copy">
         <p class="stage-brand"><span class="stage-dot" aria-hidden="true"></span>Inkwell · Browse</p>
         <h2><span>Pick a book.</span><span>Open a world.</span></h2>
-        <p class="stage-sub">Three books drift on the shelf. Choose one to open its story.</p>
-        <p class="stage-hint">${allStories().length} books <span>·</span> ${GENRES.length} genres <span>·</span> free to read</p>
+        <p class="stage-sub">Three books stand on the shelf. Choose one to open its story.</p>
+        <p class="stage-hint">${allStories().length} books <span>·</span> ${GENRES.filter((g) => allStories().some((s) => s.genre === g)).length} genres <span>·</span> free to read</p>
       </div>
       <div class="stage-phones">${phones}</div>
     </section>`;
@@ -1370,9 +2036,18 @@
       .map((x) => x.s);
   }
 
+  async function readBookText(res, url) {
+    if (/\.gz(\?|$)/.test(url)) {
+      if (typeof DecompressionStream === "undefined") throw new Error("gzip not supported");
+      const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
+      return await new Response(stream).text();
+    }
+    return res.text();
+  }
+
   function viewStory(id) {
     const s = findStory(id);
-    if (!s) return viewNotFound("We couldn't find that story. It may have been removed.");
+    if (!s) return !window.__deferredDone ? loadingBookHTML("Fetching this story.") : viewNotFound("We couldn't find that story. It may have been removed.");
 
     // Load the full text, then split it into the book's own chapters.
     const needsLoad = (s.chapters || []).some((ch) => !ch.body || !ch.body.trim());
@@ -1384,7 +2059,7 @@
       if (window.__textCache[fetchUrl]) {
         applyBookText(s, window.__textCache[fetchUrl]);
       } else {
-        fetch(fetchUrl, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("bad status"); return r.text(); }).then((t) => {
+        fetch(fetchUrl).then((r) => { if (!r.ok) throw new Error("bad status"); return readBookText(r, fetchUrl); }).then((t) => {
           window.__textCache[fetchUrl] = t;
           applyBookText(s, t);
           render();
@@ -1418,17 +2093,19 @@
             </div>
           </div>
           <div class="stats">
-            <div class="stat"><strong>${fmt(s.reads)}</strong><span>Reads</span></div>
+            <div class="stat"><strong>${s.reads > 0 ? fmt(s.reads) : "—"}</strong><span>Reads</span></div>
             <div class="stat"><strong data-vote-count="${s.id}">${fmt(s.votes + (voteOn ? 1 : 0))}</strong><span>Votes</span></div>
             <div class="stat"><strong>${s.chapters.length}</strong><span>${partWord}</span></div>
             <div class="stat"><strong>${readTime(s).replace(/ read$/, "")}</strong><span>Read time</span></div>
             <div class="stat"><strong>${state.readingTimeByBook && state.readingTimeByBook[s.id] ? state.readingTimeByBook[s.id] + " min" : "—"}</strong><span>Your time</span></div>
           </div>
+          ${prog ? `<div class="lib-progress" style="max-width:320px;margin:10px 0"><span style="width:${prog.percent || 0}%"></span></div><p class="muted" style="font-size:12px;margin:0 0 10px">Chapter ${prog.chapter + 1} of ${s.chapters.length} · ${prog.percent || 0}% read</p>` : ""}
           <div class="story-actions">
             <a class="btn btn-primary btn-lg" href="${readHref}">${ICON.book} ${readLabel}</a>
             ${saveBtn(s, "btn-lg")}
             <button type="button" class="btn btn-ghost btn-lg" data-action="toggle-collections-panel" data-story="${s.id}">${ICON.plus} Collections</button>
             <button type="button" class="btn btn-ghost btn-lg" data-action="download-offline" data-story="${s.id}">${(state.offline || []).indexOf(s.id) >= 0 ? "✓ Offline" : "↓ Offline"}</button>
+            <button type="button" class="btn btn-ghost btn-lg" data-action="copy-story-link" data-story="${s.id}">🔗 Copy link</button>
             ${s.mine ? `<a class="btn btn-ghost btn-lg" href="#/write?story=${s.id}">${ICON.plus} Add a chapter</a><button type="button" class="btn btn-ghost btn-lg btn-danger" data-action="delete-story" data-story="${s.id}">${ICON.trash} Delete</button>` : ""}
           </div>
           <div class="tags">
@@ -1440,6 +2117,20 @@
       <section class="story-section">
         <h2>About this story</h2>
         <p class="about-text">${esc(s.desc)}</p>
+      </section>
+
+      <section class="comments story-comments" aria-label="Comments">
+        <h2 class="comments-title">Comments <span class="count" id="comment-count">${getComments(s, 0).length}</span></h2>
+        <div id="comments-list">${commentsHTML(s, 0)}</div>
+        <form id="comment-form" class="comment-form" data-story="${s.id}" data-chapter="0">
+          <input id="c-name" name="name" type="text" maxlength="40" placeholder="Your name" aria-label="Your name" value="${esc(state.commentName)}" autocomplete="off">
+          <input id="c-avatar" name="avatar" type="url" maxlength="400" placeholder="Profile picture URL (optional)" aria-label="Profile picture URL" autocomplete="off">
+          <textarea id="c-text" name="text" rows="3" maxlength="600" placeholder="${state.cloudUser ? 'Say something nice…' : 'Sign in to comment'}" aria-label="Your comment" required></textarea>
+          <div class="comment-form-foot">
+            <span class="muted">${state.cloudUser ? 'Comments are kept in this browser only.' : 'Sign in to comment.'}</span>
+            <button class="btn btn-primary btn-sm" type="submit">Post comment</button>
+          </div>
+        </form>
       </section>
 
       <section class="story-section coll-panel" id="coll-panel" style="display:none">
@@ -1486,7 +2177,7 @@
     return sid + ":" + idx;
   }
 
-  const COMMENT_NAMES = ["Maya R.", "Theo", "priya_reads", "Jonah K.", "Elena", "Sam W.", "Noor", "Caleb", "Ines M.", "Harper", "Dev", "Wren", "Lila", "Owen", "Talia", "Marcus", "June", "Ari", "Sofia", "Ben", "Nina", "Hugo", "Ada", "Remy"];
+  const COMMENT_NAMES = ["Emma Wilson", "Liam Brown", "Olivia Davis", "Noah Miller", "Ava Johnson", "Ethan Moore", "Sophia Taylor", "Mason Anderson", "Isabella Thomas", "Lucas Jackson", "Mia White", "Alexander Harris", "Charlotte Martin", "Benjamin Lee", "Amelia Clark", "Henry Lewis", "Harper Walker", "Sebastian Hall", "Evelyn Allen", "Jack Young", "Abigail King", "Daniel Wright", "Emily Scott", "Michael Green"];
   const COMMENT_WHEN = ["2 days ago", "3 days ago", "5 days ago", "1 week ago", "2 weeks ago", "3 weeks ago", "1 month ago", "2 months ago"];
   const COMMENT_POOL = [
     "I came for the first chapter and stayed for the whole book.",
@@ -1534,6 +2225,7 @@
       usedName[ni] = true;
       out.push({
         name: COMMENT_NAMES[ni],
+        avatar: "https://i.pravatar.cc/80?u=" + encodeURIComponent(COMMENT_NAMES[ni]),
         text: COMMENT_POOL[ti],
         at: COMMENT_WHEN[Math.abs(hashStr(key + ":d" + i)) % COMMENT_WHEN.length]
       });
@@ -1542,8 +2234,8 @@
   }
 
   function getComments(s, idx) {
-    const seed = (s.chapters[idx].comments || []).filter((c) => c && c.text).map((c) => ({ name: c.name, text: c.text, at: c.at, _local: false }));
-    const seeded = seededComments(s, idx).map((c) => ({ name: c.name, text: c.text, at: c.at, _local: false }));
+    const seed = (s.chapters[idx].comments || []).filter((c) => c && c.text).map((c) => ({ name: c.name, avatar: c.avatar, text: c.text, at: c.at, _local: false }));
+    const seeded = seededComments(s, idx).map((c) => ({ name: c.name, avatar: c.avatar, text: c.text, at: c.at, _local: false }));
     const local = (state.comments[commentKey(s.id, idx)] || []).map((c, i) => ({ name: c.name, text: c.text, at: c.at, replies: c.replies || [], _local: true, _i: i }));
     return seed.concat(seeded, local);
   }
@@ -1605,7 +2297,7 @@
       const isLocal = !!c._local;
       const replyBtn = isLocal ? `<button type="button" class="btn btn-ghost btn-sm" data-action="toggle-reply" data-comment="${c._i}">Reply</button>` : "";
       const replies = (c.replies || []).map((r) => `<div class="comment comment-reply">
-        <img class="avatar avatar-sm" src="${avatarDataUri(r.name)}" alt="" aria-hidden="true">
+        <img class="avatar avatar-sm" src="${r.avatar ? esc(r.avatar) : avatarDataUri(r.name)}" alt="" aria-hidden="true" onerror="this.src='${avatarDataUri(r.name)}'">
         <div class="comment-body">
           <p class="comment-head"><strong>${esc(r.name)}</strong><span class="muted">${esc(r.at || "Just now")}</span></p>
           <p class="comment-text">${esc(r.text)}</p>
@@ -1613,6 +2305,7 @@
       </div>`).join("");
       const replyForm = isLocal ? `<form class="comment-form reply-form" data-story="${esc(s.id)}" data-chapter="${idx}" data-reply="${c._i}" hidden>
         <input name="name" type="text" maxlength="40" placeholder="Your name" aria-label="Your name" value="${esc(state.commentName)}" autocomplete="off">
+        <input name="avatar" type="url" maxlength="400" placeholder="Profile picture URL (optional)" aria-label="Profile picture URL" autocomplete="off">
         <textarea name="text" rows="2" maxlength="600" placeholder="Write a reply…" aria-label="Your reply" required></textarea>
         <div class="comment-form-foot">
           <span class="muted">Comments are kept in this browser only.</span>
@@ -1620,7 +2313,7 @@
         </div>
       </form>` : "";
       return `<div class="comment">
-        <img class="avatar avatar-sm" src="${avatarDataUri(c.name)}" alt="" aria-hidden="true">
+        <img class="avatar avatar-sm" src="${c.avatar ? esc(c.avatar) : avatarDataUri(c.name)}" alt="" aria-hidden="true" onerror="this.src='${avatarDataUri(c.name)}'">
         <div class="comment-body">
           <p class="comment-head"><strong>${esc(c.name)}</strong><span class="muted">${esc(c.at || "Just now")}</span></p>
           <p class="comment-text">${esc(c.text)}</p>
@@ -1780,8 +2473,9 @@
   }
 
   function viewReader(id, rawIdx) {
+    // Free reading: never block the reader behind an account. Progress still saves locally.
     const s = findStory(id);
-    if (!s || !s.chapters.length) return viewNotFound("We couldn't find that story.");
+    if (!s || !s.chapters.length) return !window.__deferredDone ? loadingBookHTML("Fetching this book.") : viewNotFound("We couldn't find that story.");
 
     // Make sure the whole book text is loaded and split into its own chapters.
     const loadUrl = (s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
@@ -1793,7 +2487,7 @@
       if (window.__textCache[fetchUrl]) {
         applyBookText(s, window.__textCache[fetchUrl]);
       } else {
-        fetch(fetchUrl, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("bad status"); return r.text(); }).then((t) => {
+        fetch(fetchUrl).then((r) => { if (!r.ok) throw new Error("bad status"); return readBookText(r, fetchUrl); }).then((t) => {
           window.__textCache[fetchUrl] = t;
           applyBookText(s, t);
           render();
@@ -1820,27 +2514,33 @@
     }
     const percent = state.progress[s.id].percent || 0;
     window.__readerStartPage = (savedProg && savedProg.chapter === idx && typeof savedProg.page === "number") ? savedProg.page : null;
+    window.__readerCoverClosed = (idx === 0 && window.__readerStartPage == null && !(percent > 0));
     window.__readerSearchQuery = "";
     window.__readerSearchMatches = [];
     window.__readerSearchIndex = -1;
-    // Track reading minutes while the reader is open.
+    // Track reading minutes while the reader is open (starts only after first page opens).
     if (window.__readingTimer) { clearInterval(window.__readingTimer); window.__readingTimer = null; }
-    window.__readingTimer = setInterval(() => {
-      if (document.hidden || !document.hasFocus()) return;
-      if (!state.readingMinutes) state.readingMinutes = {};
-      const d = new Date();
-      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-      state.readingMinutes[key] = (state.readingMinutes[key] || 0) + 1;
-      const keys = Object.keys(state.readingMinutes).sort();
-      while (keys.length > 30) { delete state.readingMinutes[keys.shift()]; }
-      persist("readingMinutes");
-      const sid = window.__readerStory;
-      if (sid) {
-        if (!state.readingTimeByBook) state.readingTimeByBook = {};
-        state.readingTimeByBook[sid] = (state.readingTimeByBook[sid] || 0) + 1;
-        persist("readingTimeByBook");
-      }
-    }, 60000);
+    window.__startReadingTimer = function () {
+      if (window.__readingTimer) return;
+      window.__readingTimer = setInterval(() => {
+        if (document.hidden || !document.hasFocus()) return;
+        if (window.__readerCoverClosed) return;
+        if (!state.readingMinutes) state.readingMinutes = {};
+        const d = new Date();
+        const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        state.readingMinutes[key] = (state.readingMinutes[key] || 0) + 1;
+        const keys = Object.keys(state.readingMinutes).sort();
+        while (keys.length > 30) { delete state.readingMinutes[keys.shift()]; }
+        persist("readingMinutes");
+        const sid = window.__readerStory;
+        if (sid) {
+          if (!state.readingTimeByBook) state.readingTimeByBook = {};
+          state.readingTimeByBook[sid] = (state.readingTimeByBook[sid] || 0) + 1;
+          persist("readingTimeByBook");
+        }
+      }, 60000);
+    };
+    if (!window.__readerCoverClosed && typeof window.__startReadingTimer === "function") window.__startReadingTimer();
     const rs = currentSettings();
     const theme = rs.theme;
     const size = SIZES[rs.size] || SIZES[2];
@@ -1894,8 +2594,8 @@
     });
     flush();
     if (!pages.length) { pages.push([]); pagesIdx.push([]); }
-    // Guests can read only the first two pages (one spread).
-    if (!state.cloudUser && pages.length > 2) { pages.splice(2); pagesIdx.splice(2); window.__guestLimited = true; } else { window.__guestLimited = false; }
+    // Reading is free for everyone; guests can read every page.
+    window.__guestLimited = false;
     const totalPages = pages.length;
     const startPage = Math.min(Math.max(0, Math.round((percent / 100) * (totalPages - 1))), totalPages - 1);
     window.__readerPages = pages;
@@ -1926,12 +2626,14 @@
             <button type="button" class="tool-btn" data-action="bookmark-position" data-story="${s.id}" title="${state.cloudUser ? 'Bookmark this position' : 'Sign in to access this feature'}">🔖<span>Bookmark</span></button>
             <button type="button" class="tool-btn tool-opts" data-action="reader-options" id="options-btn" aria-expanded="false" aria-controls="reader-options" title="Reading options">⚙<span>Options</span></button>
             <button type="button" class="tool-btn" data-action="toggle-focus" title="Distraction-free reading">◉<span>Focus</span></button>
+            <button type="button" class="tool-btn tool-pip" data-action="pip-widget" title="Pop out a draggable reading timer">⧉<span>Timer</span></button>
             <div class="reader-dropdown">
               <button type="button" class="tool-btn" data-action="toggle-reader-menu" aria-haspopup="true" aria-expanded="false" title="More options">⋯<span>More</span></button>
               <div class="reader-dropdown-menu" hidden>
                 <button type="button" class="tool-btn" data-action="toggle-highlights">✎<span>Highlights</span></button>
                 <button type="button" class="tool-btn" data-action="read-aloud">🔊<span>Read aloud</span></button>
                 <button type="button" class="tool-btn" data-action="toggle-read-aloud-panel">🎙<span>Voice</span></button>
+                <button type="button" class="tool-btn" data-action="copy-reader-link">🔗<span>Copy link</span></button>
               </div>
             </div>
           </div>
@@ -1997,7 +2699,7 @@
         <header class="reader-hero">
           <div class="reader-poster" role="img" aria-label="Cover of ${esc(s.title)}">
             <div class="reader-poster-inner">
-              ${s.cover ? `<img src="${esc(s.cover)}" alt="Cover of ${esc(s.title)}" loading="eager" onerror="this.style.display='none'">` : coverHTML(s, "cover-plain")}
+                             ${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="eager" decoding="async" data-title="${esc(s.title)}" data-author="${esc(s.author.name)}" onload="window.__coverLoad(this)" onerror="window.__coverErr(this)">` : coverHTML(s, "cover-plain")}
               <span class="reader-poster-glare" aria-hidden="true"></span>
             </div>
           </div>
@@ -2023,8 +2725,17 @@
             <div class="book-page-inner" id="book-page-right-inner"></div>
             <div class="book-page-num" id="book-page-right-num"></div>
           </div>
+          <div class="book-cover-stage" id="book-cover-stage">
+            <button type="button" class="book-cover-3d" data-action="open-book-cover" aria-label="Open the cover of ${esc(s.title)}">
+              <span class="bc-face bc-front">${s.cover ? `<img src="${esc(s.cover)}" alt="" decoding="async" loading="eager" data-title="${esc(s.title)}" onload="window.__coverLoad(this)" onerror="window.__coverErr(this)">` : coverHTML(s, "cover-plain")}</span>
+              <span class="bc-face bc-back"><span class="bc-back-in"><em>${esc(s.genre)}</em><b>${esc(s.title)}</b><i>${esc(s.author.name)}</i></span></span>
+              <span class="bc-pages" aria-hidden="true"></span>
+              <span class="bc-board" aria-hidden="true"></span>
+            </button>
+            <p class="book-cover-hint">Click the cover or press → to open</p>
+          </div>
         </div>
-        ${!state.cloudUser ? `<div class="guest-banner"><p>You are reading a preview. <a href="#/signup">Sign in</a> to read the full book and use bookmarks, comments and saving.</p></div>` : ""}
+        ${!state.cloudUser ? `<div class="guest-banner"><p>You can read every page for free. <a href="#/signup">Create a free account</a> to save books, add bookmarks and join the comments.</p></div>` : ""}
         <div class="page-nav">
           <button type="button" class="tool-btn" data-action="page-prev" aria-label="Previous page">← Prev</button>
           <span class="page-indicator" id="page-indicator"></span>
@@ -2047,6 +2758,7 @@
           <div id="comments-list">${commentsHTML(s, idx)}</div>
           <form id="comment-form" class="comment-form" data-story="${s.id}" data-chapter="${idx}">
             <input id="c-name" name="name" type="text" maxlength="40" placeholder="Your name" aria-label="Your name" value="${esc(state.commentName)}" autocomplete="off">
+            <input id="c-avatar" name="avatar" type="url" maxlength="400" placeholder="Profile picture URL (optional, e.g. Google photo)" aria-label="Profile picture URL" autocomplete="off">
             <textarea id="c-text" name="text" rows="3" maxlength="600" placeholder="${state.cloudUser ? 'Say something nice…' : 'Sign in to comment'}" aria-label="Your comment" required></textarea>
             <div class="comment-form-foot">
               <span class="muted">${state.cloudUser ? 'Comments are kept in this browser only.' : 'Sign in to comment.'}</span>
@@ -2057,13 +2769,14 @@
 
         <nav class="chapter-nav" aria-label="Chapters">
           ${idx > 0
-            ? `<a class="btn btn-ghost" href="#/read/${s.id}/${idx - 1}">${ICON.arrowLeft} Previous chapter</a>`
-            : `<a class="btn btn-ghost" href="#/story/${s.id}">${ICON.arrowLeft} Story details</a>`}
+            ? `<a class="btn btn-ghost" data-chapter-nav="prev" href="#/read/${s.id}/${idx - 1}">${ICON.arrowLeft} Previous chapter</a>`
+            : `<a class="btn btn-ghost" data-chapter-nav="prev" href="#/story/${s.id}">${ICON.arrowLeft} Story details</a>`}
           ${idx < s.chapters.length - 1
-            ? `<a class="btn btn-primary" href="#/read/${s.id}/${idx + 1}">Next chapter ${ICON.arrowRight}</a>`
-            : `<a class="btn btn-primary" href="#/story/${s.id}">Back to story ${ICON.arrowRight}</a>`}
+            ? `<a class="btn btn-primary" data-chapter-nav="next" href="#/read/${s.id}/${idx + 1}">Next chapter ${ICON.arrowRight}</a>`
+            : `<a class="btn btn-primary" data-chapter-nav="next" href="#/story/${s.id}">Back to story ${ICON.arrowRight}</a>`}
         </nav>
       </article>
+      ${floatTimerHTML()}
     </div>`;
   }
 
@@ -2144,7 +2857,7 @@
     });
     if (cur.length) pages.push(cur);
     if (!pages.length) pages.push([]);
-    if (!state.cloudUser && pages.length > 2) { pages.splice(2); window.__guestLimited = true; }
+    window.__guestLimited = false;
     if (probe.parentNode) probe.parentNode.removeChild(probe);
 
     window.__readerPages = pages;
@@ -2166,6 +2879,20 @@
     if (p < 0) p = 0;
     if (p >= total) p = total - 1;
     window.__readerPage = p;
+    const coverSpread = document.getElementById("book-spread");
+    const coverClosed = !!window.__readerCoverClosed && p === 0 && (window.__readerChapter || 0) === 0;
+    if (coverSpread) coverSpread.classList.toggle("cover-closed", coverClosed);
+    if (coverClosed) {
+      const indC = document.getElementById("page-indicator");
+      if (indC) indC.textContent = "Cover";
+      const prevC = document.querySelector('[data-action="page-prev"]');
+      const nextC = document.querySelector('[data-action="page-next"]');
+      if (prevC) prevC.disabled = true;
+      if (nextC) nextC.disabled = false;
+      const rpC = document.getElementById("read-progress");
+      if (rpC) rpC.style.width = "0%";
+      return;
+    }
     const leftInner = document.getElementById("book-page-left-inner");
     const leftNum = document.getElementById("book-page-left-num");
     const rightInner = document.getElementById("book-page-right-inner");
@@ -2235,6 +2962,7 @@
 
   function runReaderSearch(q) {
     q = (q || "").trim();
+    window.__readerCoverClosed = false;
     window.__readerSearchQuery = q;
     const pages = window.__readerPages;
     const matches = [];
@@ -2270,6 +2998,7 @@
   function searchJump(delta) {
     const m = window.__readerSearchMatches || [];
     if (!m.length) return;
+    window.__readerCoverClosed = false;
     let i = (window.__readerSearchIndex || 0) + delta;
     if (i < 0) i = m.length - 1;
     if (i >= m.length) i = 0;
@@ -2330,9 +3059,38 @@
     }
   }
 
+  function openBookCover() {
+    if (!window.__readerCoverClosed || window.__turning) return;
+    const spread = document.getElementById("book-spread");
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.__readerCoverClosed = false;
+    window.__readerPage = 0;
+    if (typeof window.__startReadingTimer === "function") window.__startReadingTimer();
+    renderReaderPage();
+    if (!spread || reduce) { window.__turning = false; return; }
+    // Skip the heavy 3D cover animation; it looked glitchy on first open.
+    window.__turning = false;
+  }
+
+  function closeBookCover() {
+    if (window.__turning) return;
+    const spread = document.getElementById("book-spread");
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!spread || reduce) { window.__readerCoverClosed = true; window.__readerPage = 0; renderReaderPage(); return; }
+    window.__turning = true;
+    window.__readerCoverClosed = true;
+    window.__readerPage = 0;
+    renderReaderPage();
+    spread.classList.add("cover-closing");
+    void spread.offsetWidth;
+    setTimeout(() => { spread.classList.remove("cover-closing"); window.__turning = false; }, 760);
+  }
+
   function turnReaderPage(delta) {
     const pages = window.__readerPages;
     if (!pages || window.__turning) return;
+    if (window.__readerCoverClosed) { if (delta > 0) openBookCover(); return; }
+    if (delta < 0 && (window.__readerChapter || 0) === 0 && (window.__readerPage || 0) === 0) { closeBookCover(); return; }
     let p = (window.__readerPage || 0) + (delta > 0 ? 2 : -2);
     if (p < 0) p = 0;
     // snap to even spread start
@@ -2357,7 +3115,7 @@
     spread.appendChild(leaf);
     spread.classList.add("is-turning");
     window.__turning = true;
-    const dur = 1050;
+    const dur = 900;
     let finished = false;
     const finish = () => { if (finished) return; finished = true; endReaderTurn(leaf, spread); };
     leaf.addEventListener("animationend", finish, { once: true });
@@ -2449,14 +3207,37 @@
   }
 
   function viewSignIn() {
-    const cloudCard = sb ? `<div class="card" style="margin:0 0 16px;padding:14px 16px">
-      <h3 style="margin:0 0 8px;font-size:16px">Cloud sync ${state.cloudUser ? '— signed in' : ''}</h3>
-      ${state.cloudUser ? `<p class="muted" style="margin:4px 0">${esc(state.cloudUser.email)} · data syncs across devices.</p><div class="field" style="margin:8px 0"><label>New password</label><input id="cloud-newpw" type="password" placeholder="Choose your own password (6+ chars)"></div><div class="form-actions" style="margin-top:4px"><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-changepw">Change password</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signout">Sign out</button><button type="button" class="btn btn-danger btn-sm" data-action="cloud-delete">Delete account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p>` : `<div class="field"><label>Email</label><input id="cloud-email" type="email" placeholder="you@example.com"></div><div class="field"><label>Password</label><input id="cloud-password" type="password" placeholder="••••••••"></div><div class="form-actions" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" data-action="cloud-signin">Sign in</button><button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signup">Create account</button></div><p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p><p class="muted" style="margin-top:4px;font-size:12px">Create an account, then check your email and click the confirmation link to sign in.</p>`}
-    </div>` : '<p class="muted">Cloud sync is not configured.</p>';
-    return `<div class="container">
-      <div class="page-head">
-        <h1>${state.cloudUser ? 'Your account' : 'Sign in'}</h1>
-        <p class="page-sub">${state.cloudUser ? 'Manage your cloud account and sync.' : 'Sign in or create a cloud account to sync your data across devices.'}</p>
+    const pending = state.cloudPending && !state.cloudUser ? state.cloudPending : null;
+    const authBody = pending
+      ? `<div class="field"><label>Confirmation code</label><input id="cloud-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"></div>
+        <p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px">${esc(pending.message || "Enter the 6-digit code.")}</p>
+        <div class="form-actions auth-actions">
+          <button type="button" class="btn btn-primary" data-action="cloud-confirm">Confirm email</button>
+          <button type="button" class="btn btn-ghost" data-action="cloud-resend">Resend code</button>
+          <button type="button" class="btn btn-ghost" data-action="cloud-cancel-confirm">Cancel</button>
+        </div>`
+      : `<div class="field"><label>Email</label><input id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+        <div class="field pw-field"><label>Password</label><div class="pw-wrap"><input id="cloud-password" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="pw-toggle" data-action="toggle-password" data-target="cloud-password" aria-label="Show password">Show</button></div></div>
+        <div class="form-actions auth-actions">
+          <button type="button" class="btn btn-primary" data-action="cloud-signin">Sign in</button>
+          <button type="button" class="btn btn-ghost" data-action="cloud-signup">Create account</button>
+        </div>
+        <p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p>`;
+    const cloudCard = sb ? `<div class="card auth-card">
+      <h3 class="auth-title">${state.cloudUser ? 'Your account' : pending ? 'Confirm your email' : 'Sign in'}</h3>
+      ${state.cloudUser ? `<p class="muted auth-sub">${esc(state.cloudUser.email)} · data syncs across devices. ${state.cloudUser.verified !== false ? '<span class="friend-badge in">Email confirmed</span>' : ''}</p>
+        <div class="field pw-field"><label>New password</label><div class="pw-wrap"><input id="cloud-newpw" type="password" placeholder="Choose your own password (6+ chars)"><button type="button" class="pw-toggle" data-action="toggle-password" data-target="cloud-newpw" aria-label="Show password">Show</button></div></div>
+        <div class="form-actions auth-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="cloud-changepw">Change password</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="cloud-signout">Sign out</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="cloud-delete">Delete account</button>
+        </div>
+        <p class="muted" id="cloud-msg" style="margin-top:6px;font-size:13px"></p>` : authBody}
+    </div>` : '<p class="muted">Account sync is not available.</p>';
+    return `<div class="container auth-page">
+      <div class="page-head auth-head">
+        <h1>${state.cloudUser ? 'Your account' : pending ? 'Confirm your email' : 'Sign in'}</h1>
+        <p class="page-sub">${state.cloudUser ? 'Manage your cloud account and sync.' : pending ? 'One last step: confirm your email address.' : 'Sign in or create a cloud account to sync your data across devices.'}</p>
       </div>
       ${cloudCard}
       <p class="muted" style="margin-top:12px"><a href="#/library">Back to your library</a></p>
@@ -2483,7 +3264,7 @@
       .map((x) => x.story);
     const mineItems = allStories().filter((s) => s.mine);
     const needle = q.toLowerCase();
-    const matchQ = (s) => !needle || [s.title, s.author.name, s.genre].join(" ").toLowerCase().indexOf(needle) >= 0;
+    const matchQ = (s) => !needle || [s.title, s.author.name, s.genre, (s.tags || []).join(" "), s.desc || ""].join(" ").toLowerCase().indexOf(needle) >= 0;
     // apply search filter to each collection
     // (reassign filtered versions below per tab)
 
@@ -2492,9 +3273,9 @@
       const items = savedItems.filter(matchQ);
       body = items.length
         ? `<div class="lib-list">${items.map((s) => libItemHTML(s, { mode: "saved" })).join("")}</div>`
-        : emptyState(q ? "No matches" : "Your library is empty", q ? "Try a different search word." : "Tap Save on any story and it will wait for you here. Saved stories stay in this browser.", "#/browse", "Browse stories");
+        : emptyState(q ? "No matches" : (readingItems.length ? "No saved stories yet" : "Your library is empty"), q ? "Try a different search word." : "Tap Save on any story and it will wait for you here. Saved stories stay in this browser.", "#/browse", "Browse stories");
     } else if (tab === "reading") {
-      const items = readingItems.filter((x) => matchQ(x.story));
+      const items = readingItems.filter((x) => !finishedItems.includes(x.story) && !abandonedItems.includes(x.story)).filter((x) => matchQ(x.story));
       body = items.length
         ? `<div class="lib-list">${items.map((x) => libItemHTML(x.story, { mode: "reading", prog: x.prog })).join("")}</div>`
         : emptyState(q ? "No matches" : "Nothing in progress yet", q ? "Try a different search word." : "Open any story and start reading. Inkwell remembers the chapter where you stopped.", "#/browse", "Find a story");
@@ -2565,12 +3346,12 @@
       </form>
       ${state.account ? "" : `<div class="acct-strip">
         <span class="strip-icon" aria-hidden="true">${ICON.user}</span>
-        <div><strong>Create your free account</strong><p>Save your details, get book picks for your city and local time, and keep your reading in one place.</p></div>
+        <div><strong>Create your free account</strong><p>Save your reading progress and sync it across devices.</p></div>
         <a class="btn btn-primary btn-sm" href="#/signup">Sign up</a>
       </div>`}
       <nav class="tabs" aria-label="Library sections">
         <a class="tab ${tab === "saved" ? "active" : ""}" href="#/library?tab=saved">Saved <span class="count">${savedItems.length}</span></a>
-        <a class="tab ${tab === "reading" ? "active" : ""}" href="#/library?tab=reading">Reading <span class="count">${readingItems.length}</span></a>
+        <a class="tab ${tab === "reading" ? "active" : ""}" href="#/library?tab=reading">Reading <span class="count">${readingItems.filter((x) => !finishedItems.includes(x.story) && !abandonedItems.includes(x.story)).length}</span></a>
         <a class="tab ${tab === "finished" ? "active" : ""}" href="#/library?tab=finished">Finished <span class="count">${finishedItems.length}</span></a>
         <a class="tab ${tab === "want" ? "active" : ""}" href="#/library?tab=want">Want to read <span class="count">${wantItems.length}</span></a>
         <a class="tab ${tab === "bookmarked" ? "active" : ""}" href="#/library?tab=bookmarked">Bookmarked <span class="count">${bookmarkedItems.length}</span></a>
@@ -2656,15 +3437,20 @@
   function toggleSave(id) {
     const s = findStory(id);
     if (!s) return;
-    const i = state.saved.indexOf(id);
-    if (i >= 0) {
-      state.saved.splice(i, 1);
+    // Dedup: ensure a single entry per id before toggling.
+    const had = (state.saved || []).indexOf(id) >= 0;
+    state.saved = (state.saved || []).filter((x) => x !== id);
+    if (had) {
       toast("Removed from your library");
     } else {
       state.saved.unshift(id);
       toast("Saved to your library");
     }
-    persist("saved");
+    // Dedup again after mutation.
+    const seen = new Set();
+    state.saved = state.saved.filter((x) => { if (seen.has(x)) return false; seen.add(x); return true; });
+    const ok = persist("saved");
+    if (!ok) toast("Could not save: storage may be full. Export your data.");
     if ((parseHash().parts[0] || "home") === "library") render();
     else syncStoryButtons(id);
   }
@@ -2767,18 +3553,20 @@
     if (!s) return;
     const nameEl = form.querySelector('[name="name"]');
     const textEl = form.querySelector('[name="text"]');
+    const avatarEl = form.querySelector('[name="avatar"]');
     const text = textEl.value.trim();
     if (!text) { textEl.focus(); return; }
     const name = (nameEl.value.trim() || "Guest reader").slice(0, 40);
+    const avatar = (avatarEl && avatarEl.value.trim()) ? avatarEl.value.trim().slice(0, 400) : "";
     state.commentName = name;
     persist("commentName");
     const key = commentKey(sid, idx);
     if (!state.comments[key]) state.comments[key] = [];
     if (replyTo !== null && state.comments[key][replyTo]) {
       if (!state.comments[key][replyTo].replies) state.comments[key][replyTo].replies = [];
-      state.comments[key][replyTo].replies.push({ name: name, text: text.slice(0, 600), at: "Just now" });
+      state.comments[key][replyTo].replies.push({ name: name, text: text.slice(0, 600), at: "Just now", avatar: avatar });
     } else {
-      state.comments[key].push({ name: name, text: text.slice(0, 600), at: "Just now", replies: [] });
+      state.comments[key].push({ name: name, text: text.slice(0, 600), at: "Just now", replies: [], avatar: avatar });
     }
     persist("comments");
 
@@ -3013,14 +3801,14 @@
   }
 
   function currentSiteTheme() {
-    return SITE_THEMES.indexOf(state.siteTheme) >= 0 ? state.siteTheme : "aurora";
+    return SITE_THEMES.indexOf(state.siteTheme) >= 0 ? state.siteTheme : "berry";
   }
   // Map the global site theme to the closest reader colour mode.
   function siteToReaderTheme(t) {
-    const dark = { noir: true, cocoa: true };
+    const dark = { cocoa: true };
     if (dark[t]) return "dark";
-    if (t === "rose" || t === "sunset" || t === "lavender") return "rose";
-    if (t === "mint" || t === "forest") return "sage";
+    if (t === "blush") return "rose";
+    if (t === "moss") return "sage";
     if (t === "violet") return "dusk";
     if (t === "ocean") return "cream";
     return "light";
@@ -3037,8 +3825,50 @@
       width: SITE_WIDTHS.indexOf(c.width) >= 0 ? c.width : "comfortable",
       corners: SITE_CORNER_OPTS.indexOf(c.corners) >= 0 ? c.corners : "round",
       textSize: c.textSize === "large" ? "large" : "normal",
-      dyslexia: !!c.dyslexia
+      dyslexia: !!c.dyslexia,
+      compact: !!c.compact,
+      contrast: !!c.contrast,
+      btn: SITE_BTN_OPTS.indexOf(c.btn) >= 0 ? c.btn : "gradient",
+      bg: SITE_BG_OPTS.indexOf(c.bg) >= 0 ? c.bg : "vivid"
     };
+  }
+
+  function syncXmasFX() {
+    const on = currentSiteTheme() === "xmas";
+    const old = document.getElementById("xmas-fx");
+    if (!on) { if (old) old.remove(); return; }
+    if (old) return;
+    const fx = document.createElement("div");
+    fx.id = "xmas-fx";
+    fx.className = "xmas-fx";
+    fx.setAttribute("aria-hidden", "true");
+    let flakes = "";
+    for (let i = 0; i < 46; i++) {
+      const glyph = i % 3 === 0;
+      const sz = glyph ? (12 + Math.random() * 10) : (5 + Math.random() * 7);
+      const x = Math.random() * 100;
+      const dur = 7 + Math.random() * 10;
+      const delay = -(Math.random() * dur);
+      const drift = (Math.random() * 2 - 1) * 60;
+      const op = 0.68 + Math.random() * 0.32;
+      flakes += `<span class="xmas-flake ${glyph ? "glyph" : "dot"}" style="--x:${x.toFixed(2)}vw;--sz:${sz.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--delay:${delay.toFixed(2)}s;--drift:${drift.toFixed(0)}px;--op:${op.toFixed(2)}">${glyph ? "&#10052;" : ""}</span>`;
+    }
+    const sock = (c, d, cuff) => `<svg viewBox="0 0 64 120" aria-hidden="true"><line x1="32" y1="0" x2="32" y2="24" stroke="#d9c9a8" stroke-width="2"/><circle cx="32" cy="24" r="3" fill="#d4a017"/><path d="M18 24 h28 l-3 46 c0 14 -8 24 -22 26 c-10 1.5 -16 -5 -16 -13 c0 -9 8 -11 13 -15 z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><rect x="15" y="21" width="34" height="15" rx="7.5" fill="${cuff}" stroke="#e7d9c2" stroke-width="1.5"/><path d="M18 78 c8 8 24 8 29 -2" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><circle cx="28" cy="90" r="2.4" fill="#fff" opacity=".8"/></svg>`;
+    const orn = (c, d, band) => `<svg viewBox="0 0 32 100" aria-hidden="true"><line x1="16" y1="0" x2="16" y2="27" stroke="#d9c9a8" stroke-width="2"/><rect x="12" y="25" width="8" height="6" rx="2" fill="#d4a017"/><circle cx="16" cy="50" r="15" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M3 45 q13 6 26 0" fill="none" stroke="${band}" stroke-width="4" opacity=".9"/><path d="M5 58 q11 5 22 0" fill="none" stroke="${band}" stroke-width="3" opacity=".8"/><circle cx="10.5" cy="43" r="3.2" fill="#fff" opacity=".75"/></svg>`;
+    const gift = `<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="18" y="42" width="60" height="42" rx="6" fill="#1f7a4d"/><rect x="12" y="30" width="72" height="18" rx="5" fill="#2a9160"/><rect x="42" y="30" width="12" height="54" fill="#f2c14e"/><path d="M48 30 c-8 -14 -26 -12 -22 0 z" fill="#f2c14e"/><path d="M48 30 c8 -14 26 -12 22 0 z" fill="#f2c14e"/><circle cx="48" cy="30" r="5" fill="#d4a017"/></svg>`;
+    const cane = `<svg viewBox="0 0 70 110" aria-hidden="true"><path d="M24 102 V34 a16 16 0 0 1 32 0 v10" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/><path d="M24 102 V34 a16 16 0 0 1 32 0 v10" fill="none" stroke="#c1121f" stroke-width="14" stroke-linecap="round" stroke-dasharray="12 12"/><circle cx="54" cy="96" r="12" fill="#f2c14e" stroke="#d4a017" stroke-width="2"/><circle cx="50" cy="92" r="3.5" fill="#fff" opacity=".8"/></svg>`;
+    fx.innerHTML = flakes
+      + `<span class="xmas-deco xmas-deco-tl">${sock("#c1121f", "#8e0f1a", "#fff8ec")}</span>`
+      + `<span class="xmas-deco xmas-deco-tr">${sock("#1f7a4d", "#14532d", "#fff8ec")}</span>`
+      + `<span class="xmas-deco xmas-deco-orn-l">${orn("#c1121f", "#8e0f1a", "#f2c14e")}</span>`
+      + `<span class="xmas-deco xmas-deco-orn-r">${orn("#f2c14e", "#d4a017", "#c1121f")}</span>`
+      + `<span class="xmas-float xmas-float-1">${sock("#c1121f", "#8e0f1a", "#fff8ec")}</span>`
+      + `<span class="xmas-float xmas-float-2">${cane}</span>`
+      + `<span class="xmas-float xmas-float-3">${gift}</span>`
+      + `<span class="xmas-float xmas-float-4">${orn("#f2c14e", "#d4a017", "#c1121f")}</span>`
+      + `<span class="xmas-float xmas-float-5">${sock("#1f7a4d", "#14532d", "#fff8ec")}</span>`
+      + `<span class="xmas-float xmas-float-6">${orn("#c1121f", "#8e0f1a", "#f2c14e")}</span>`;
+    document.body.appendChild(fx);
   }
 
   function applySiteTheme() {
@@ -3046,6 +3876,8 @@
     const body = document.body;
     body.dataset.siteTheme = t;
     document.documentElement.style.colorScheme = t === "noir" ? "dark" : "light";
+    syncXmasFX();
+    applySiteMode();
     // Keep the book colour mode in sync with the global site theme.
     state.settings.theme = siteToReaderTheme(t);
     persist("settings");
@@ -3076,6 +3908,18 @@
     body.classList.toggle("site-corners-sharp", cust.corners === "sharp");
     body.classList.toggle("site-text-large", cust.textSize === "large");
     body.classList.toggle("site-dyslexia", !!cust.dyslexia);
+    body.classList.toggle("site-compact", !!cust.compact);
+    body.classList.toggle("site-pattern-dots", cust.pattern === "dots");
+    body.classList.toggle("site-pattern-grid", cust.pattern === "grid");
+    body.classList.toggle("site-links-underline", cust.links === "underline");
+    body.classList.toggle("site-contrast", !!cust.contrast);
+    body.classList.toggle("site-btn-solid", cust.btn === "solid");
+    body.classList.toggle("site-btn-outline", cust.btn === "outline");
+    body.classList.toggle("site-bg-soft", cust.bg === "soft");
+    body.classList.toggle("site-bg-plain", cust.bg === "plain");
+    body.classList.toggle("site-cards-flat", cust.cardStyle === "flat");
+    body.classList.toggle("site-cards-glass", (cust.cardStyle || "glass") === "glass");
+    body.classList.toggle("site-cards-raised", cust.cardStyle === "raised");
     const label = document.querySelector(".theme-toggle-label");
     if (label) label.textContent = SITE_THEME_LABELS[t];
     document.querySelectorAll("[data-action='set-site-theme']").forEach((b) => {
@@ -3122,6 +3966,44 @@
       b.classList.toggle("active", !!cust.dyslexia);
       b.setAttribute("aria-pressed", String(!!cust.dyslexia));
       b.textContent = cust.dyslexia ? "On" : "Off";
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='toggle-site-compact']").forEach((b) => {
+      b.classList.toggle("active", !!cust.compact);
+      b.setAttribute("aria-pressed", String(!!cust.compact));
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='toggle-site-contrast']").forEach((b) => {
+      b.classList.toggle("active", !!cust.contrast);
+      b.setAttribute("aria-pressed", String(!!cust.contrast));
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='set-site-btn']").forEach((b) => {
+      const on = b.dataset.btn === cust.btn;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='set-site-bg']").forEach((b) => {
+      const on = b.dataset.bg === cust.bg;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='set-site-pattern']").forEach((b) => {
+      const on = b.dataset.pattern === (cust.pattern || "none");
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("#site-theme-panel [data-action='set-site-links']").forEach((b) => {
+      const on = b.dataset.links === (cust.links || "color");
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function applySiteMode() {
+    const mode = state.siteMode || "light";
+    document.body.classList.toggle("site-dark", mode === "dark");
+    document.querySelectorAll("#site-theme-panel [data-action='set-site-mode']").forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
     });
   }
 
@@ -3244,6 +4126,7 @@
 
   function viewFeedback(params) {
     const acc = state.account;
+    const cloudEmail = state.cloudUser && state.cloudUser.email ? state.cloudUser.email : "";
     const list = state.feedback || [];
     const sent = !!(params && params.get("sent"));
     return `<div class="container">
@@ -3270,7 +4153,7 @@
           </div>
           <div class="field-row">
             <div class="field"><label for="fb-name">Name <span class="optional">(optional)</span></label><input id="fb-name" name="name" type="text" maxlength="40" placeholder="Your name" value="${esc(acc ? acc.name : "")}" autocomplete="off"></div>
-            <div class="field"><label for="fb-email">Email <span class="optional">(optional)</span></label><input id="fb-email" name="email" type="email" maxlength="80" placeholder="you@example.com" value="${esc(acc ? acc.email : "")}" autocomplete="off"></div>
+            <div class="field"><label for="fb-email">Email <span class="optional">(optional)</span></label><input id="fb-email" name="email" type="email" maxlength="80" placeholder="you@example.com" value="${esc(acc ? acc.email : cloudEmail)}" autocomplete="off"></div>
           </div>
           <div class="form-actions">
             <button class="btn btn-primary btn-lg" type="submit">${ICON.pen} Send feedback</button>
@@ -3327,34 +4210,49 @@
     const editing = !!(params && params.get("edit"));
     if (state.account && !editing) return viewAccount();
     const acc = editing && state.account ? state.account : null;
-    const fan = ["paper-airplanes", "lighthouse", "talk-to-cats"].map(findStory).filter(Boolean);
+    const fan = [
+      { title: "Alice's Adventures in Wonderland", author: { name: "Lewis Carroll" }, genre: "Classic", cover: "https://www.gutenberg.org/cache/epub/28885/pg28885.cover.medium.jpg", palette: ["#5a1a14", "#8c2a1c", "#f0b35e", "#f6ecd8"] },
+      { title: "The Story of Peter Pan", author: { name: "J. M. Barrie" }, genre: "Adventure", cover: "https://www.gutenberg.org/cache/epub/39755/pg39755.cover.medium.jpg", palette: ["#11205a", "#2746a8", "#ffd76a", "#eef3ff"] },
+      { title: "Pride and Prejudice: A Play", author: { name: "Mrs. Steele MacKaye" }, genre: "Drama", cover: "https://www.gutenberg.org/cache/epub/37431/pg37431.cover.medium.jpg", palette: ["#173a2c", "#2c6a4f", "#f0d9a0", "#f3efe4"] }
+    ];
     const picked = acc && acc.genres ? acc.genres : [];
     return `<div class="container">
       <section class="signup">
         <aside class="signup-art">
           <span class="eyebrow">Join Inkwell</span>
           <h1>Your next favourite story is <em>waiting.</em></h1>
-          <p>Create a free reader profile in under a minute.</p>
+          <p class="signup-lead">Create a free reader profile in under a minute.</p>
           <ul class="signup-perks">
             <li>${ICON.check} Save stories and pick up where you left off</li>
             <li>${ICON.check} Get book picks for your city and local time</li>
             <li>${ICON.check} Vote, comment and publish your own stories</li>
           </ul>
-          <div class="signup-fan" aria-hidden="true">${fan.map((s) => coverHTML(s, "cover-plain")).join("")}</div>
-          <p class="signup-note">Demo note: your details stay in this browser. Nothing is sent to a server.</p>
+          <div class="signup-fan" aria-hidden="true">${fan.map((s) => coverHTML(s, "cover-plain", true)).join("")}</div>
+          <p class="signup-note">${ICON.check} Free to join. No password needed.</p>
         </aside>
         <form class="signup-form" id="signup-form" novalidate>
-          <h2>${editing ? "Edit your details" : "Create your account"}</h2>
-          <p class="signup-sub">${editing ? "Change anything you like, then save." : "No password needed for this demo."}</p>
+          <div class="signup-head">
+            <span class="signup-step">${editing ? "Your profile" : "Step 1 of 2 · Your profile"}</span>
+            <h2>${editing ? "Edit your details" : "Create your account"}</h2>
+            <p class="signup-sub">${editing ? "Change anything you like, then save." : "No password needed. Your profile is saved on this device."}</p>
+            ${editing ? "" : `<p class="signup-alt">Already have an account? <a href="#/signin">Sign in</a></p>`}
+          </div>
           <div class="form-error" id="signup-error" hidden></div>
-          <div class="field">
-            <label for="su-name">Name</label>
-            <input id="su-name" name="name" type="text" maxlength="40" placeholder="e.g. Maya Sharma" autocomplete="name" value="${acc ? esc(acc.name) : ""}">
+          <div class="signup-fields">
+          <div class="field-row">
+            <div class="field">
+              <label for="su-name">Name</label>
+              <input id="su-name" name="name" type="text" maxlength="40" placeholder="e.g. Maya Sharma" autocomplete="name" value="${acc ? esc(acc.name) : ""}">
+            </div>
+            <div class="field">
+              <label for="su-username">Username</label>
+              <input id="su-username" name="username" type="text" maxlength="20" placeholder="e.g. mayareads" autocomplete="username" value="${acc ? esc(acc.username) : ""}">
+              <p class="hint">3–20 letters, numbers, dots or underscores.</p>
+            </div>
           </div>
           <div class="field">
-            <label for="su-username">Username</label>
-            <input id="su-username" name="username" type="text" maxlength="20" placeholder="e.g. mayareads" autocomplete="username" value="${acc ? esc(acc.username) : ""}">
-            <p class="hint">3–20 letters, numbers, dots or underscores.</p>
+            <label for="su-email">Email</label>
+            <input id="su-email" name="email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email" value="${acc ? esc(acc.email) : ""}">
           </div>
           <div class="field">
             <label>Profile picture <span class="optional">(optional)</span></label>
@@ -3383,12 +4281,9 @@
               </div>
             </div>
           </div>
-          <div class="field">
-            <label for="su-email">Email</label>
-            <input id="su-email" name="email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email" value="${acc ? esc(acc.email) : ""}">
           </div>
           <details class="signup-more">
-            <summary>More options (optional) ▾</summary>
+            <summary><span>More about you <span class="optional">(optional)</span></span></summary>
             <div class="signup-more-body">
           <div class="field-row">
             <div class="field">
@@ -3462,6 +4357,7 @@
             <button class="btn btn-primary btn-lg" type="submit">${editing ? "Save changes" : "Create my account"}</button>
             <a class="btn btn-ghost btn-lg" href="${editing ? "#/account" : "#/home"}">Cancel</a>
           </div>
+          <p class="signup-fine">${editing ? "Your details are saved on this device and sync when you sign in." : "You can change or delete these details later from your profile."}</p>
         </form>
       </section>
     </div>`;
@@ -3473,13 +4369,13 @@
     }
     if (!window.__adminRows) window.__adminRows = [];
     const now = Date.now();
-    if (sb && !window.__adminLoading && (now - (window.__adminFetchedAt || 0) > 2000)) {
+    if (!window.__adminLoading && (now - (window.__adminFetchedAt || 0) > 3000)) {
       window.__adminLoading = true;
-      sb.from("user_data").select("user_id, data, updated_at").then(({ data, error }) => {
+      cloudApi("/admin/users").then((res) => {
         window.__adminLoading = false;
         window.__adminFetchedAt = Date.now();
-        if (!error && data) { window.__adminRows = data; render(); }
-        else if (error) { window.__adminRows = [{ user_id: "error", data: { message: error.message }, updated_at: "" }]; render(); }
+        if (!res.error && res.data && Array.isArray(res.data.users)) { window.__adminRows = res.data.users; render(); }
+        else if (res.error) { window.__adminRows = [{ user_id: "error", data: { message: res.error }, updated_at: "" }]; render(); }
       });
     }
     const rows = window.__adminRows || [];
@@ -3566,10 +4462,344 @@
                       <div class="acct-row"><dt>Backup</dt><dd><button type="button" class="btn btn-ghost btn-sm" data-action="export-data">Export my data</button> <label class="btn btn-ghost btn-sm" style="cursor:pointer">Import data<input type="file" accept="application/json" data-action="import-data" hidden></label></dd></div>
                       <div class="acct-row"><dt>Welcome tour</dt><dd><button type="button" class="btn btn-ghost btn-sm" data-action="replay-tour">Replay welcome tour</button></dd></div>
                       <div class="acct-row"><dt>Goodreads import</dt><dd><label class="btn btn-ghost btn-sm" style="cursor:pointer">Import CSV<input type="file" accept=".csv,text/csv" data-action="import-goodreads" hidden></label></dd></div>
-            <p class="acct-note">Your details stay in this browser and are used to personalise your home page. This demo has no server, so use Export/Import to move your data between browsers. Cloud sync across devices is not available yet. To change your profile, choose Edit profile.</p>
+
         </section>
       </div>
     </div>`;
+  }
+
+  /* ---------------- Friends: real readers only ---------------- */
+
+  function myUsername() {
+    return state.account && state.account.username ? String(state.account.username).toLowerCase() : "";
+  }
+
+  const FRIEND_KEYS = ["friends", "pendingFriends", "chats", "incomingRequests", "sentRequests", "acceptedRequests", "handledRequests"];
+  function saveUserFriends(username) {
+    if (!username) return;
+    try {
+      const data = {};
+      FRIEND_KEYS.forEach((k) => { data[k] = state[k]; });
+      localStorage.setItem("inkwell:userdata:" + String(username).toLowerCase(), JSON.stringify(data));
+    } catch (e) {}
+  }
+  function loadUserFriends(username) {
+    const uname = String(username || "").toLowerCase();
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem("inkwell:userdata:" + uname) || "null"); } catch (e) {}
+    if (data) {
+      state.friends = Array.isArray(data.friends) ? data.friends : [];
+      state.pendingFriends = Array.isArray(data.pendingFriends) ? data.pendingFriends : [];
+      state.chats = data.chats && typeof data.chats === "object" ? data.chats : {};
+      state.incomingRequests = Array.isArray(data.incomingRequests) ? data.incomingRequests : [];
+      state.sentRequests = Array.isArray(data.sentRequests) ? data.sentRequests : [];
+      state.acceptedRequests = Array.isArray(data.acceptedRequests) ? data.acceptedRequests : [];
+      state.handledRequests = Array.isArray(data.handledRequests) ? data.handledRequests : [];
+    } else {
+      state.friends = [];
+      state.pendingFriends = [];
+      state.chats = {};
+      state.incomingRequests = [];
+      state.sentRequests = [];
+      state.acceptedRequests = [];
+      state.handledRequests = [];
+    }
+    FRIEND_KEYS.forEach((k) => store.set(k, state[k]));
+  }
+
+  function readLocalRelay() {
+    try { return JSON.parse(localStorage.getItem("inkwell:relay") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeLocalRelay(r) {
+    try { localStorage.setItem("inkwell:relay", JSON.stringify(r || {})); } catch (e) {}
+  }
+  function relayAdd(mapKey, username, entry) {
+    const r = readLocalRelay();
+    const key = String(username || "").toLowerCase();
+    if (!key) return;
+    if (!r[mapKey]) r[mapKey] = {};
+    if (!Array.isArray(r[mapKey][key])) r[mapKey][key] = [];
+    const sender = String(entry.from || entry.by || "").toLowerCase();
+    if (!r[mapKey][key].some((x) => String(x.from || x.by || "").toLowerCase() === sender)) r[mapKey][key].push(entry);
+    writeLocalRelay(r);
+  }
+
+  let __usersCache = { at: 0, rows: null };
+  async function cloudFetchUsers(force) {
+    if (!state.cloudUser) return null;
+    if (!force && __usersCache.rows && Date.now() - __usersCache.at < 15000) return __usersCache.rows;
+    try {
+      const res = await cloudApi("/directory");
+      if (res.error) { console.warn("friend lookup:", res.error); return null; }
+      const rows = res.data && res.data.users;
+      if (!Array.isArray(rows)) return null;
+      __usersCache = { at: Date.now(), rows: rows };
+      return rows;
+    } catch (e) { console.warn(e); return null; }
+  }
+
+  function findLocalUser(uname) {
+    if (!uname) return null;
+    if (state.account && String(state.account.username || "").toLowerCase() === uname) {
+      return { username: state.account.username, name: state.account.name || state.account.username, self: true };
+    }
+    const list = state.knownUsers || [];
+    for (let i = 0; i < list.length; i++) {
+      if (String(list[i].username || "").toLowerCase() === uname) return { username: list[i].username, name: list[i].name || list[i].username, local: true };
+    }
+    return null;
+  }
+
+  async function findRealUser(uname) {
+    const key = String(uname || "").trim().toLowerCase().replace(/^@+/, "");
+    if (!key) return null;
+    // Server lookup first (authoritative; scans user_data as fallback).
+    if (state.cloudUser) {
+      try {
+        const r = await cloudApi("/social/lookup?username=" + encodeURIComponent(key));
+        if (r && r.data && r.data.user) {
+          const u = r.data.user;
+          return { username: u.username, name: u.name || u.username, userId: u.userId };
+        }
+      } catch (e) {}
+      // Fallback: scan the signed-in user directory so real readers are still found
+      // if the lookup route is busy or the server is an older build.
+      try {
+        const rows = await cloudFetchUsers(true);
+        if (Array.isArray(rows)) {
+          for (let i = 0; i < rows.length; i++) {
+            const acc = rows[i] && rows[i].data && rows[i].data.account;
+            if (acc && String(acc.username || "").trim().toLowerCase() === key) {
+              return { username: acc.username, name: acc.name || acc.username, userId: rows[i].user_id };
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    const local = findLocalUser(key);
+    if (local && !(state.cloudUser && local.local)) return local;
+    return null;
+  }
+
+  async function socialApi(path, body) {
+    if (!state.cloudUser) return { error: "Please sign in to use friends." };
+    return cloudApi("/social" + path, body !== undefined ? { method: "POST", body: body } : {});
+  }
+  async function socialSyncProfile() {
+    const u = myUsername();
+    if (!state.cloudUser || !u) return;
+    const name = (state.account && state.account.name) || u;
+    try { await cloudApi("/social/profile", { method: "POST", body: { username: u, name: name } }); } catch (e) {}
+  }
+  function applySocialState(st) {
+    if (!st) return;
+    const serverFriends = (st.friends || []).map((f) => f.username).filter(Boolean);
+    const merged = Array.isArray(state.friends) ? state.friends.slice() : [];
+    serverFriends.forEach((u) => { if (!merged.some((x) => String(x).toLowerCase() === u.toLowerCase())) merged.push(u); });
+    state.friends = merged;
+    state.pendingFriends = (st.outgoing || []).map((o) => o.to).filter(Boolean);
+    state.sentRequests = (st.outgoing || []).map((o) => ({ to: o.to, at: o.at ? new Date(o.at).getTime() : Date.now() }));
+    const incoming = (st.incoming || []).map((i) => ({ from: i.from, name: i.name || i.from, at: i.at ? new Date(i.at).getTime() : Date.now() }));
+    // Clear handledRequests for users who are sending new requests.
+    incoming.forEach((i) => {
+      const u = String(i.from || "").toLowerCase();
+      if (u && Array.isArray(state.handledRequests)) state.handledRequests = state.handledRequests.filter((x) => String(x).toLowerCase() !== u);
+    });
+    (state.incomingRequests || []).forEach((x) => {
+      const u = String(typeof x === "string" ? x : x.from || "").toLowerCase();
+      if (!u) return;
+      if (incoming.some((i) => i.from.toLowerCase() === u)) return;
+      if (merged.some((f) => String(f).toLowerCase() === u)) return;
+      incoming.push(x);
+    });
+    state.incomingRequests = incoming;
+    state.unreadChats = st.unread || {};
+  }
+  async function loadChatMessages(friend, opts) {
+    if (!state.cloudUser || !friend) return;
+    const r = await socialApi("/messages?with=" + encodeURIComponent(friend));
+    if (r.error || !r.data) return;
+    const meId = state.cloudUser.id;
+    const msgs = (r.data.messages || []).map((m) => ({ id: m.id, mine: m.from_user === meId, text: m.body, time: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }));
+    if (!state.chats) state.chats = {};
+    const before = state.chats[friend] || [];
+    const pending = before.filter((m) => m && m.pending);
+    const merged = msgs.concat(pending);
+    const key = (list) => JSON.stringify(list.map((m) => [m.mine, m.text, m.id || "p"]));
+    const changed = key(merged) !== key(before);
+    if (changed) {
+      state.chats[friend] = merged;
+      persist("chats");
+      const cur = parseHash();
+      if ((cur.parts[0] || "") === "friends" && cur.params.get("chat") === friend) render();
+    }
+    socialApi("/read", { with: friend });
+  }
+
+  let __friendSyncing = false;
+  async function syncFriendRequests(force) {
+    const me = myUsername();
+    if (!me || __friendSyncing) return;
+    __friendSyncing = true;
+    let changed = false;
+    try {
+      if (!Array.isArray(state.incomingRequests)) state.incomingRequests = [];
+      if (!Array.isArray(state.handledRequests)) state.handledRequests = [];
+      if (!Array.isArray(state.friends)) state.friends = [];
+      if (!Array.isArray(state.sentRequests)) state.sentRequests = [];
+      if (!Array.isArray(state.pendingFriends)) state.pendingFriends = [];
+      if (!state.chats) state.chats = {};
+      const isFriend = (u) => state.friends.some((f) => String(f).toLowerCase() === u);
+      const addIncoming = (fromU, fromName) => {
+        const u = String(fromU || "").toLowerCase();
+        if (!u || u === me || isFriend(u)) return false;
+        if (state.incomingRequests.some((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() === u)) return false;
+        // Allow re-requests from previously declined users.
+        if (Array.isArray(state.handledRequests)) state.handledRequests = state.handledRequests.filter((x) => String(x).toLowerCase() !== u);
+        state.incomingRequests.unshift({ from: fromU, name: fromName || fromU, at: Date.now() });
+        if (typeof pushNotification === "function") pushNotification((fromName || fromU) + " (" + fromU + ") sent you a friend request");
+        return true;
+      };
+      const acceptFriend = (who, whoName) => {
+        const u = String(who || "").toLowerCase();
+        if (!u || u === me || isFriend(u)) return false;
+        state.friends.push(who);
+        if (!state.chats[who]) state.chats[who] = [];
+        if (typeof pushNotification === "function") pushNotification("You are now friends with " + (whoName || who));
+        return true;
+      };
+      const hasSentTo = (u) => state.sentRequests.some((x) => String(x && x.to ? x.to : x).toLowerCase() === u) || state.pendingFriends.some((x) => String(x).toLowerCase() === u);
+      const clearSentTo = (u) => {
+        state.sentRequests = state.sentRequests.filter((x) => String(x && x.to ? x.to : x).toLowerCase() !== u);
+        state.pendingFriends = state.pendingFriends.filter((x) => String(x).toLowerCase() !== u);
+      };
+      // 1) Requests from other reader profiles on this device.
+      const relay = readLocalRelay();
+      ((relay.requests && relay.requests[me]) || []).forEach((r) => { if (addIncoming(r.from, r.name)) changed = true; });
+      ((relay.accepted && relay.accepted[me]) || []).forEach((r) => {
+        const u = String(r.by || "").toLowerCase();
+        if (hasSentTo(u)) {
+          if (acceptFriend(r.by, r.name)) changed = true;
+          clearSentTo(u);
+          changed = true;
+        }
+      });
+      // 2) Requests from cloud readers (server social API first).
+      let serverState = null;
+      if (state.cloudUser) {
+        await socialSyncProfile();
+        const sr = await socialApi("/state");
+        if (!sr.error && sr.data) serverState = sr.data;
+      }
+      if (serverState) {
+        const snap = JSON.stringify([state.friends, state.pendingFriends, state.incomingRequests, state.sentRequests, state.unreadChats]);
+        applySocialState(serverState);
+        if (JSON.stringify([state.friends, state.pendingFriends, state.incomingRequests, state.sentRequests, state.unreadChats]) !== snap) changed = true;
+      } else {
+      // Fallback: directory data from cloud reader profiles.
+      const rows = await cloudFetchUsers(!!force);
+      if (rows) {
+        rows.forEach((row) => {
+          const d = (row && row.data) || {};
+          const a = d.account || {};
+          const u = String(a.username || "").toLowerCase();
+          if (!u || u === me) return;
+          const theirSent = (Array.isArray(d.sentRequests) ? d.sentRequests : []).map((x) => String(x && x.to ? x.to : x).toLowerCase());
+          if (theirSent.indexOf(me) >= 0) { if (addIncoming(a.username, a.name)) changed = true; }
+          const theirAccepted = (Array.isArray(d.acceptedRequests) ? d.acceptedRequests : []).map((x) => String(x).toLowerCase());
+          if (theirAccepted.indexOf(me) >= 0 && hasSentTo(u)) {
+            if (acceptFriend(a.username, a.name)) changed = true;
+            clearSentTo(u);
+            changed = true;
+          }
+        });
+      }
+      }
+      if (changed) {
+        ["incomingRequests", "friends", "chats", "sentRequests", "pendingFriends"].forEach((k) => store.set(k, state[k]));
+        if (typeof cloudPush === "function") cloudPush();
+        if ((parseHash().parts[0] || "home") === "friends") render();
+      }
+    } catch (e) { console.warn(e); }
+    __friendSyncing = false;
+  }
+
+  function viewFriends(params) {
+    const friends = (state.friends || []).slice();
+    const outgoing = (state.pendingFriends || []).slice();
+    const incoming = (state.incomingRequests || []).slice();
+    const chatWith = (params && params.get("chat")) || "";
+    const messages = chatWith ? (state.chats[chatWith] || []) : [];
+    const friendSearch = (params && params.get("q")) || "";
+    const unreadChats = state.unreadChats || {};
+    const myName = state.account && state.account.username ? String(state.account.username) : "";
+    const avatar = (name) => `<span class="friend-avatar" aria-hidden="true">${esc((name || "?").charAt(0).toUpperCase())}</span>`;
+    const lastMsg = (f) => { const m = (state.chats[f] || []).slice(-1)[0]; return m ? (m.mine ? "You: " : "") + m.text.slice(0, 40) : "No messages yet"; };
+    const filteredFriends = friendSearch ? friends.filter((f) => f.toLowerCase().includes(friendSearch.toLowerCase())) : friends;
+    const friendsHtml = friends.length
+      ? (filteredFriends.length ? filteredFriends.map((f) => `<li class="friend-row"><div class="friend-meta">${avatar(f)}<button type="button" class="btn btn-ghost" data-action="open-chat" data-friend="${esc(f)}" style="font-weight:600">@${esc(f)}</button>${unreadChats[f] ? `<span class="friend-badge in">${unreadChats[f]} new</span>` : ""}<div class="muted" style="font-size:11px;margin-left:6px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lastMsg(f))}</div></div><div class="friend-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="remove-friend" data-friend="${esc(f)}">Remove</button> <button type="button" class="btn btn-ghost btn-sm" data-action="block-friend" data-friend="${esc(f)}">Block</button></div></li>`).join("") : `<p class="muted" style="padding:8px 0">No friends match "${esc(friendSearch)}".</p>`)
+      : `<div class="empty-state"><div class="empty-icon">👥</div><p class="muted">No friends yet. Send a request to a real reader below.</p></div>`;
+    const incomingHtml = incoming.length
+      ? incoming.map((r) => { const from = typeof r === "string" ? r : r.from; const nm = (r && r.name) || from; return `<li class="friend-row"><div class="friend-meta">${avatar(nm)}<span style="font-weight:600">@${esc(from)}</span><span class="friend-badge in">wants to be friends</span></div><div class="friend-actions"><button type="button" class="btn btn-primary btn-sm" data-action="accept-incoming" data-friend="${esc(from)}">Accept</button> <button type="button" class="btn btn-ghost btn-sm" data-action="decline-incoming" data-friend="${esc(from)}">Decline</button></div></li>`; }).join("")
+      : `<div class="empty-state"><div class="empty-icon">📨</div><p class="muted">No incoming requests right now.</p></div>`;
+    const outgoingHtml = outgoing.length
+      ? outgoing.map((f) => `<li class="friend-row"><div class="friend-meta">${avatar(f)}<span style="font-weight:600">@${esc(f)}</span><span class="friend-badge out">waiting for reply</span></div><div class="friend-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="cancel-friend-request" data-friend="${esc(f)}">Cancel</button></div></li>`).join("")
+      : `<div class="empty-state"><div class="empty-icon">⏳</div><p class="muted">No sent requests.</p></div>`;
+    const isFriend = friends.indexOf(chatWith) >= 0;
+    const chatHtml = (chatWith && isFriend)
+      ? `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Chat with ${esc(chatWith)}</h2><button type="button" class="btn btn-ghost btn-sm" data-action="clear-chat" data-friend="${esc(chatWith)}">Clear</button></div>
+          <div class="chat-log" id="chat-log" style="max-height:360px;overflow:auto;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
+            ${messages.length ? messages.map((m) => `<div class="chat-msg ${m.mine ? "mine" : "theirs"}" style="margin:6px 0;display:flex;flex-direction:column;align-items:${m.mine ? "flex-end" : "flex-start"}"><span style="display:inline-block;padding:8px 12px;border-radius:14px;background:${m.mine ? "var(--accent)" : "var(--bg)"};color:${m.mine ? "#fff" : "var(--ink)"};max-width:80%;word-break:break-word">${esc(m.text)}</span><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(m.time)}</div></div>`).join("") : `<p class="muted" style="text-align:center;padding:20px 0">No messages yet. Say hi! 👋</p>`}
+          </div>
+          <form id="friends-chat-form" data-friend="${esc(chatWith)}">
+            <div style="display:flex;gap:8px"><input name="text" type="text" placeholder="Type a message…" style="flex:1;padding:10px 14px;border-radius:999px" required><button type="submit" class="btn btn-primary btn-sm" style="border-radius:999px;padding:10px 18px">Send</button></div>
+          </form>
+        </section>`
+      : "";
+    const msg = state.friendMsg;
+    const msgHtml = msg ? `<p class="friend-form-msg ${msg.ok ? "ok" : "err"}" id="friends-add-msg" role="status">${esc(msg.text)}</p>` : `<p class="friend-form-msg err" id="friends-add-msg" role="status" hidden></p>`;
+    const requestIntro = !state.cloudUser
+      ? "Sign in to send friend requests."
+      : (myName ? `You are <strong>@${esc(myName)}</strong>. ` : "") + "Type a real reader's username, for example <strong>@mayareads</strong>.";
+    const needsVerify = !!(state.cloudUser && state.cloudUser.verified === false);
+    const requestForm = needsVerify
+      ? `<p class="muted" style="margin:0 0 10px">Please confirm your email address before sending friend requests. <a href="#/signin">Open Sign in to enter your code.</a></p>`
+      : !state.cloudUser
+      ? `<a class="btn btn-primary btn-sm" href="#/signin">Sign in</a>`
+      : myName
+      ? `<form class="browse-search" id="friends-add-form" role="search" style="max-width:none;margin:0">
+            <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+            <input type="search" name="username" placeholder="Friend's username (e.g. mayareads)" aria-label="Friend's username" autocomplete="off" required>
+            <button class="btn btn-primary" type="submit">Send request</button>
+          </form>${msgHtml}`
+      : `<p class="muted" style="margin:0 0 10px">Create your reader profile first so friends can find your @username.</p><a class="btn btn-primary btn-sm" href="#/signup">Create profile</a>`;
+    return `
+      <div class="view friends-view">
+        <h1>Friends${friends.length ? ` <span class="friends-count">${friends.length}</span>` : ""}</h1>
+        <p class="muted">Send a request by username. A request works only if that reader exists. The other person must accept before you become friends.</p>
+        <section class="card">
+          <h2>Send a friend request</h2>
+          <p class="muted" style="font-size:13px;margin:0 0 10px">${requestIntro}</p>
+          ${requestForm}
+        </section>
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2 style="margin:0">Friend requests <span class="friends-count">${incoming.length}</span></h2>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="refresh-friends">Check for new requests</button>
+          </div>
+          <ul class="friends-list" style="list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px">${incomingHtml}</ul>
+        </section>
+        <section class="card">
+          <h2>Sent requests <span class="friends-count">${outgoing.length}</span></h2>
+          <ul class="friends-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">${outgoingHtml}</ul>
+        </section>
+        <section class="card">
+          <h2>Your friends${friends.length ? ` <span class="friends-count">${friends.length}</span>` : ""}</h2>
+          ${friends.length >= 4 ? `<form class="browse-search" id="friends-search-form" role="search" style="max-width:none;margin:0 0 8px"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input type="search" name="q" placeholder="Search friends" aria-label="Search friends" value="${esc(friendSearch)}"></form>` : ""}
+          <ul class="friends-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">${friendsHtml}</ul>
+        </section>
+        ${chatHtml}
+      </div>`;
   }
 
   function handleSignupSubmit(form) {
@@ -3636,6 +4866,7 @@
         loc = { city: typedCity, region: "", country: typedCountry };
       }
     }
+    if (!existing) loadUserFriends(username);
     state.account = {
       name: name.slice(0, 40),
       username: username,
@@ -3661,29 +4892,74 @@
       avatarPos: String(data.get("avatarPos") || "50% 50%"),
       avatarStyle: avatarStyle,
       genres: genres,
-      city: "",
-      region: "",
-      country: "",
-      lat: null,
-      lng: null,
+      city: loc ? (loc.city || "") : "",
+      region: loc ? (loc.region || "") : "",
+      country: loc ? (loc.country || "") : "",
+      lat: loc ? loc.lat : null,
+      lng: loc ? loc.lng : null,
       tz: localTimeZone(),
       joined: existing && existing.joined ? existing.joined : Date.now(),
       updated: Date.now()
     };
+    if (!Array.isArray(state.knownUsers)) state.knownUsers = [];
+    state.knownUsers = state.knownUsers.filter((u) => String(u.username || "").toLowerCase() !== username);
+    state.knownUsers.push({ username: username, name: state.account.name, at: Date.now() });
+    state.friendMsg = null;
+    persist("knownUsers");
     persist("account");
+    updateAccountNav();
     draftLoc = null;
     locRequest++;
     toast(existing ? "Details updated" : "Welcome to Inkwell, " + name.split(" ")[0] + "!");
     go(existing ? "#/account" : "#/home");
   }
 
-  /* ---------------- Cloud auth (Supabase) ---------------- */
+  /* ---------------- Cloud auth (Inkwell accounts, worker API) ---------------- */
+
+  let __cloudToken = "";
+  try { __cloudToken = store.get("cloudToken", "") || ""; } catch (e) { __cloudToken = ""; }
+  function saveCloudToken(t) {
+    __cloudToken = t || "";
+    try { if (t) store.set("cloudToken", t); else localStorage.removeItem("inkwell:cloudToken"); } catch (e) {}
+    if (!t) { __usersCache = { at: 0, rows: null }; window.__adminRows = []; }
+  }
+  async function cloudApi(path, opts) {
+    opts = opts || {};
+    const headers = { "Content-Type": "application/json" };
+    if (__cloudToken) headers.Authorization = "Bearer " + __cloudToken;
+    let res;
+    try {
+      res = await fetch("/api" + path, {
+        method: opts.method || "GET",
+        headers: headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (e) {
+      return { error: "Could not reach the account server. Check your connection and try again." };
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      if (res.status === 401 && path !== "/signin" && path !== "/signup" && path !== "/confirm" && path !== "/resend") { saveCloudToken(""); state.cloudUser = null; }
+      return {
+        error: (data && data.error) || "Something went wrong. Please try again.",
+        status: res.status,
+        needsConfirmation: !!(data && data.needsConfirmation),
+        email: data && data.email,
+        sent: data && data.sent,
+        devCode: data && data.devCode,
+        message: data && data.message
+      };
+    }
+    return { data: data || {} };
+  }
 
   async function cloudPull() {
-    if (!sb || !state.cloudUser) return;
+    if (!state.cloudUser) return;
     try {
-      const { data, error } = await sb.from("user_data").select("data").eq("user_id", state.cloudUser.id).maybeSingle();
-      if (error) { console.warn(error); return; }
+      const res = await cloudApi("/data");
+      if (res.error) { console.warn(res.error); return; }
+      const data = res.data;
       if (data && data.data) {
         _suppressCloudPush = true;
         const d = data.data;
@@ -3701,67 +4977,139 @@
         if (d.mine) state.mine = d.mine;
         if (d.siteTheme) { state.siteTheme = d.siteTheme; applySiteTheme(); }
         if (d.siteCustom) state.siteCustom = d.siteCustom;
+        if (d.siteMode) { state.siteMode = d.siteMode; applySiteMode(); }
         if (d.homeWidgets) state.homeWidgets = d.homeWidgets;
         if (d.highlights) state.highlights = d.highlights;
-        ["saved","progress","settings","bookmarks","comments","collections","readingSessions","readingMinutes","readingTimeByBook","recentSearches","mine","siteTheme","siteCustom","homeWidgets","highlights"].forEach((k) => store.set(k, state[k]));
+        if (d.friends) state.friends = d.friends;
+        if (d.pendingFriends) state.pendingFriends = d.pendingFriends;
+        if (d.chats) state.chats = d.chats;
+        if (d.sentRequests) state.sentRequests = d.sentRequests;
+        if (d.acceptedRequests) state.acceptedRequests = d.acceptedRequests;
+        if (d.handledRequests) state.handledRequests = d.handledRequests;
+        if (d.account && d.account.username && !state.account) {
+          state.account = Object.assign({}, d.account, { joined: d.account.joined || Date.now() });
+          store.set("account", state.account);
+          updateAccountNav();
+        }
+        ["saved","progress","settings","bookmarks","comments","collections","readingSessions","readingMinutes","readingTimeByBook","recentSearches","mine","siteTheme","siteMode","siteCustom","homeWidgets","highlights","friends","pendingFriends","chats","sentRequests","acceptedRequests","handledRequests"].forEach((k) => store.set(k, state[k]));
         _suppressCloudPush = false;
         render();
+        setTimeout(() => { try { syncFriendRequests(); } catch (e) {} }, 200);
       }
     } catch (e) { _suppressCloudPush = false; console.warn(e); }
   }
 
   let _pushTimer = null;
   function cloudPush() {
-    if (!sb || !state.cloudUser) return;
+    if (!state.cloudUser) return;
     clearTimeout(_pushTimer);
     _pushTimer = setTimeout(async () => {
       try {
-        await sb.from("user_data").upsert({
-          user_id: state.cloudUser.id,
+        await cloudApi("/data", { method: "PUT", body: {
           data: {
             saved: state.saved, votes: state.votes, progress: state.progress,
             settings: state.settings, bookmarks: state.bookmarks, comments: state.comments,
             collections: state.collections, readingSessions: state.readingSessions,
             readingMinutes: state.readingMinutes, readingTimeByBook: state.readingTimeByBook,
             recentSearches: state.recentSearches, mine: state.mine,
-            siteTheme: state.siteTheme, siteCustom: state.siteCustom,
+            siteTheme: state.siteTheme, siteMode: state.siteMode, siteCustom: state.siteCustom,
             homeWidgets: state.homeWidgets,
-            highlights: state.highlights
-          },
-          updated_at: new Date().toISOString()
-        }, { onConflict: "user_id" });
+            highlights: state.highlights,
+            friends: state.friends, pendingFriends: state.pendingFriends, chats: state.chats,
+            account: state.account ? { username: state.account.username, name: state.account.name, bio: state.account.bio || "", avatarStyle: state.account.avatarStyle || "sunset", private: !!state.account.private, joined: state.account.joined || null } : null,
+            sentRequests: state.sentRequests || [], acceptedRequests: state.acceptedRequests || [], handledRequests: state.handledRequests || []
+          }
+        } });
+        if (state.account && state.account.username && typeof socialSyncProfile === "function") socialSyncProfile();
       } catch (e) { console.warn(e); }
     }, 800);
   }
 
+  function applyCloudUser(data) {
+    if (!data || !data.token || !data.user) return false;
+    saveCloudToken(data.token);
+    state.cloudUser = data.user;
+    return true;
+  }
+  function setPendingConfirm(d, email) {
+    email = email || (d && d.email) || "";
+    state.cloudPending = {
+      email: email,
+      devCode: d && d.devCode,
+      sent: !!(d && d.sent),
+      message: ((d && (d.message || d.error)) || "") + (d && d.devCode ? " Code: " + d.devCode : "")
+    };
+    persist("cloudPending");
+  }
+  function clearPendingConfirm() {
+    state.cloudPending = null;
+    persist("cloudPending");
+  }
   async function cloudSignIn(email, password) {
-    if (!sb) return { error: "Cloud not available" };
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
-    return { data };
+    const res = await cloudApi("/signin", { method: "POST", body: { email: email, password: password } });
+    if (res.error) return { error: res.error };
+    const d = res.data || {};
+    if (d.needsConfirmation) { setPendingConfirm(d, email); updateAccountNav(); render(); return { data: d, needsConfirmation: true }; }
+    if (!applyCloudUser(d)) return { error: "Sign in failed. Please try again." };
+    clearPendingConfirm();
+    await cloudPull();
+    updateAccountNav();
+    render();
+    return { data: d };
   }
   async function cloudSignUp(email, password) {
-    if (!sb) return { error: "Cloud not available" };
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) return { error: error.message };
-    return { data };
+    const res = await cloudApi("/signup", { method: "POST", body: { email: email, password: password } });
+    if (res.error) return { error: res.error };
+    const d = res.data || {};
+    if (d.needsConfirmation) { setPendingConfirm(d, email); updateAccountNav(); render(); return { data: d, needsConfirmation: true }; }
+    if (!applyCloudUser(d)) return { error: "Account could not be created. Please try again." };
+    clearPendingConfirm();
+    await cloudPull();
+    updateAccountNav();
+    render();
+    return { data: d };
+  }
+  async function cloudConfirm(email, code) {
+    const res = await cloudApi("/confirm", { method: "POST", body: { email: email, code: code } });
+    if (res.error) return { error: res.error, needsConfirmation: !!res.needsConfirmation };
+    const d = res.data || {};
+    if (!applyCloudUser(d)) return { error: "Confirmation failed. Please try again." };
+    clearPendingConfirm();
+    await cloudPull();
+    updateAccountNav();
+    render();
+    return { data: d };
+  }
+  async function cloudResend(email) {
+    const res = await cloudApi("/resend", { method: "POST", body: { email: email } });
+    if (res.error) return { error: res.error };
+    const d = res.data || {};
+    setPendingConfirm(d, email);
+    updateAccountNav();
+    render();
+    return { data: d };
   }
   async function cloudSignOut() {
-    if (sb) await sb.auth.signOut();
+    if (state.cloudUser) await cloudApi("/signout", { method: "POST" });
+    saveCloudToken("");
+    state.cloudUser = null;
+    clearPendingConfirm();
+    updateAccountNav();
+    render();
   }
 
-  if (sb) {
-    sb.auth.onAuthStateChange(async (event, session) => {
-      state.cloudUser = session ? session.user : null;
-      if (session) { await cloudPull(); }
-      render();
-    });
-    sb.auth.getSession().then(({ data }) => {
-      state.cloudUser = data.session ? data.session.user : null;
-      if (data.session) cloudPull();
-      render();
-    });
+  async function initCloudAuth() {
+    if (window.__cloudAuthReady) return;
+    window.__cloudAuthReady = true;
+    if (!__cloudToken) return;
+    const res = await cloudApi("/me");
+    if (res.error || !res.data || !res.data.user) { saveCloudToken(""); updateAccountNav(); return; }
+    state.cloudUser = res.data.user;
+    await cloudPull();
+    updateAccountNav();
+    render();
   }
+  initCloudAuth();
 
   // Push local state to cloud whenever it changes (best effort).
   const _origPersist = persist;
@@ -3780,18 +5128,151 @@
     const action = el.dataset.action;
     const id = el.dataset.story;
 
+    if (action === "load-more-books") {
+      e.preventDefault();
+      if (window.__catalogInfo && window.__catalogInfo.loading) return;
+      el.disabled = true;
+      const oldText = el.textContent;
+      el.textContent = "Loading books…";
+      loadExtraBooks(2, () => { skipScrollReset = true; el.disabled = false; el.textContent = oldText; render(); });
+      return;
+    }
+
+    if (action === "open-chat") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      if (state.unreadChats && state.unreadChats[f]) { delete state.unreadChats[f]; persist("unreadChats"); }
+      go("#/friends?chat=" + encodeURIComponent(f));
+      if (state.cloudUser) setTimeout(() => { loadChatMessages(f); }, 200);
+      return;
+    }
+    if (action === "remove-friend") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      if (!window.confirm("Remove @" + f + " from your friends?")) return;
+      const low = String(f).toLowerCase();
+      if (state.cloudUser) socialApi("/unfriend", { username: f }).then((r) => { if (!r.error) syncFriendRequests(true); });
+      state.friends = (state.friends || []).filter((x) => x !== f);
+      if (state.chats) delete state.chats[f];
+      if (!Array.isArray(state.handledRequests)) state.handledRequests = [];
+      // Allow the other reader to re-request after an unfriend (don't mark as handled).
+      state.handledRequests = state.handledRequests.filter((x) => String(x).toLowerCase() !== low);
+      state.acceptedRequests = (state.acceptedRequests || []).filter((x) => String(x).toLowerCase() !== low);
+      state.incomingRequests = (state.incomingRequests || []).filter((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() !== low);
+      persist("friends"); persist("chats"); persist("handledRequests"); persist("acceptedRequests"); persist("incomingRequests");
+      toast("Removed @" + f);
+      if (window.location.hash.indexOf("chat=" + encodeURIComponent(f)) >= 0) go("#/friends");
+      render();
+      return;
+    }
+    if (action === "block-friend") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      const low = String(f).toLowerCase();
+      if (!window.confirm("Block @" + f + "? They will not be able to send you requests.")) return;
+      if (!Array.isArray(state.blocked)) state.blocked = [];
+      if (state.blocked.indexOf(low) < 0) state.blocked.push(low);
+      // Also unfriend.
+      state.friends = (state.friends || []).filter((x) => String(x).toLowerCase() !== low);
+      state.incomingRequests = (state.incomingRequests || []).filter((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() !== low);
+      state.pendingFriends = (state.pendingFriends || []).filter((x) => String(x).toLowerCase() !== low);
+      persist("blocked"); persist("friends"); persist("incomingRequests"); persist("pendingFriends");
+      toast("Blocked @" + f);
+      render();
+      return;
+    }
+    if (action === "accept-incoming" || action === "accept-friend") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      const low = String(f).toLowerCase();
+      if ((state.friends || []).some((x) => String(x).toLowerCase() === low)) { toast("Already friends with @" + f); return; }
+      const rec = (state.incomingRequests || []).filter((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() === low)[0];
+      const name = rec && rec.name ? rec.name : f;
+      if (!Array.isArray(state.friends)) state.friends = [];
+      if (state.friends.indexOf(f) < 0) state.friends.push(f);
+      if (!state.chats) state.chats = {};
+      if (!state.chats[f]) state.chats[f] = [];
+      state.incomingRequests = (state.incomingRequests || []).filter((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() !== low);
+      if (!Array.isArray(state.handledRequests)) state.handledRequests = [];
+      if (state.handledRequests.indexOf(low) < 0) state.handledRequests.push(low);
+      if (!Array.isArray(state.acceptedRequests)) state.acceptedRequests = [];
+      if (state.acceptedRequests.map((x) => String(x).toLowerCase()).indexOf(low) < 0) state.acceptedRequests.push(f);
+      state.pendingFriends = (state.pendingFriends || []).filter((x) => String(x).toLowerCase() !== low);
+      relayAdd("accepted", f, { by: state.account ? state.account.username : "", name: state.account ? state.account.name : "", at: Date.now() });
+      persist("friends"); persist("pendingFriends"); persist("chats"); persist("acceptedRequests"); persist("incomingRequests"); persist("handledRequests");
+      if (state.cloudUser) socialApi("/respond", { username: f, action: "accept" }).then((r) => { if (r.error) toast(r.error); else syncFriendRequests(true); });
+      toast("You are now friends with @" + f);
+      if (typeof pushNotification === "function") pushNotification("You are now friends with " + name);
+      render();
+      return;
+    }
+    if (action === "decline-incoming" || action === "decline-friend") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      const low = String(f).toLowerCase();
+      if (state.cloudUser) socialApi("/respond", { username: f, action: "decline" }).then((r) => { if (!r.error) syncFriendRequests(true); });
+      state.incomingRequests = (state.incomingRequests || []).filter((x) => String(typeof x === "string" ? x : x.from || "").toLowerCase() !== low);
+      if (!Array.isArray(state.handledRequests)) state.handledRequests = [];
+      if (state.handledRequests.indexOf(low) < 0) state.handledRequests.push(low);
+      // Remove from relay so declined request doesn't reappear.
+      try {
+        const me = myUsername();
+        const r = readLocalRelay();
+        if (r.requests && r.requests[me]) {
+          r.requests[me] = r.requests[me].filter((x) => String(x.from || "").toLowerCase() !== low);
+          writeLocalRelay(r);
+        }
+      } catch (e) {}
+      persist("incomingRequests"); persist("handledRequests");
+      toast("Request declined");
+      render();
+      return;
+    }
+    if (action === "refresh-friends") {
+      e.preventDefault();
+      toast("Checking for new requests…");
+      syncFriendRequests(true).then(() => {
+        if ((parseHash().parts[0] || "") === "friends") {
+          state.friendMsg = { text: "Checked for new requests.", ok: true };
+          render();
+        }
+      });
+      return;
+    }
+    if (action === "cancel-friend-request") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      const low = String(f).toLowerCase();
+      if (state.cloudUser) socialApi("/cancel", { username: f }).then((r) => { if (!r.error) syncFriendRequests(true); });
+      state.pendingFriends = (state.pendingFriends || []).filter((x) => x !== f);
+      state.sentRequests = (state.sentRequests || []).filter((x) => String(x && x.to ? x.to : x).toLowerCase() !== low);
+      const r = readLocalRelay();
+      if (r.requests && r.requests[low]) { r.requests[low] = r.requests[low].filter((x) => String(x.from || "").toLowerCase() !== myUsername()); writeLocalRelay(r); }
+      persist("pendingFriends"); persist("sentRequests");
+      toast("Request cancelled");
+      render();
+      return;
+    }
+    if (action === "clear-chat") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      if (state.chats && state.chats[f]) { state.chats[f] = []; persist("chats"); }
+      toast("Chat cleared");
+      render();
+      return;
+    }
     if (action === "cloud-changepw") {
       e.preventDefault();
       const npw = (document.getElementById("cloud-newpw") || {}).value || "";
       const msg = document.getElementById("cloud-msg");
       if (npw.length < 6) { if (msg) msg.textContent = "Password must be at least 6 characters."; return; }
       if (msg) msg.textContent = "Updating…";
-      if (!sb) { if (msg) msg.textContent = "Cloud not available"; return; }
+      if (!state.cloudUser) { if (msg) msg.textContent = "Not signed in."; return; }
       (async () => {
         try {
-          const { error } = await sb.auth.updateUser({ password: npw });
-          if (error) { if (msg) msg.textContent = error.message; return; }
-          if (msg) msg.textContent = "Password updated. You can now sign in with your own password.";
+          const res = await cloudApi("/password", { method: "POST", body: { password: npw } });
+          if (res.error) { if (msg) msg.textContent = res.error; return; }
+          if (msg) msg.textContent = "Password updated. You can now sign in with your new password.";
           const inp = document.getElementById("cloud-newpw"); if (inp) inp.value = "";
         } catch (err) { if (msg) msg.textContent = (err && err.message) || "Failed to update password."; }
       })();
@@ -3799,22 +5280,32 @@
     }
     if (action === "cloud-delete") {
       e.preventDefault();
-      if (!window.confirm("Delete your cloud account and all synced data? This cannot be undone.")) return;
+      const ok = window.prompt('Type DELETE to confirm account deletion. This cannot be undone.') === 'DELETE';
+      if (!ok) return;
       const msg = document.getElementById("cloud-msg");
       if (msg) msg.textContent = "Deleting…";
-      if (!sb || !state.cloudUser) { if (msg) msg.textContent = "Not signed in."; return; }
-      const uid = state.cloudUser.id;
+      if (!state.cloudUser) { if (msg) msg.textContent = "Not signed in."; return; }
       (async () => {
-        try {
-          await sb.from("user_data").delete().eq("user_id", uid);
-        } catch (e) {}
-        await sb.auth.signOut();
+        const res = await cloudApi("/delete-account", { method: "POST" });
+        if (res.error) { if (msg) msg.textContent = res.error; return; }
+        saveCloudToken("");
         state.cloudUser = null;
         state.account = null;
         persist("account");
         toast("Account deleted.");
+        updateAccountNav();
         render();
       })();
+      return;
+    }
+    if (action === "toggle-password") {
+      e.preventDefault();
+      const target = (el && el.getAttribute("data-target")) || "";
+      const input = target ? document.getElementById(target) : null;
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      if (el) { el.textContent = show ? "Hide" : "Show"; el.setAttribute("aria-label", show ? "Hide password" : "Show password"); }
       return;
     }
     if (action === "cloud-signin" || action === "cloud-signup") {
@@ -3831,29 +5322,72 @@
         else res = await cloudSignUp(email, pw);
         if (res.error) {
           const m = String(res.error || "");
-          if (/email not confirmed/i.test(m)) {
-            try { await sb.auth.resend({ type: "signup", email }); } catch (e) {}
-            if (msg) msg.textContent = "Your email is not confirmed yet. We sent a new confirmation link. Check your inbox.";
-            return;
-          }
           if (msg) msg.textContent = m;
           return;
         }
-        if (action === "cloud-signup") {
-          const hasSession = !!res.data && !!res.data.session;
-          if (!hasSession) {
-            try { await sb.auth.resend({ type: "signup", email }); } catch (e) {}
-            if (msg) msg.textContent = "Account created. Check your email and click the confirmation link to sign in.";
-            return;
-          }
-          if (msg) msg.textContent = "Account created. You are signed in.";
-        } else {
-          if (msg) msg.textContent = "Signed in.";
+        if (res.needsConfirmation) {
+          if (msg) msg.textContent = (res.data && (res.data.message || res.data.devCode)) ? (res.data.message || ("Use this code: " + res.data.devCode)) : "Enter the 6-digit code.";
+          updateAccountNav();
+          render();
+          return;
         }
+        if (msg) msg.textContent = action === "cloud-signup" ? "Account created. You are signed in." : "Signed in.";
+        updateAccountNav();
+        render();
       })();
+    } else if (action === "cloud-confirm") {
+      e.preventDefault();
+      const email = state.cloudPending ? state.cloudPending.email : "";
+      const code = ((document.getElementById("cloud-code") || {}).value || "").trim();
+      const msg = document.getElementById("cloud-msg");
+      if (!code) { if (msg) msg.textContent = "Enter the 6-digit code."; return; }
+      if (msg) msg.textContent = "Working…";
+      (async () => {
+        const res = await cloudConfirm(email, code);
+        if (res.error) {
+          if (msg) msg.textContent = res.error;
+          if (res.needsConfirmation) { updateAccountNav(); render(); }
+          return;
+        }
+        if (msg) msg.textContent = "Email confirmed. You are signed in.";
+        updateAccountNav();
+        render();
+      })();
+    } else if (action === "cloud-resend") {
+      e.preventDefault();
+      const email = state.cloudPending ? state.cloudPending.email : "";
+      const msg = document.getElementById("cloud-msg");
+      if (msg) msg.textContent = "Working…";
+      (async () => {
+        const res = await cloudResend(email);
+        if (res.error) { if (msg) msg.textContent = res.error; return; }
+        const d = res.data || {};
+        if (msg) msg.textContent = d.message || (d.devCode ? "Use this code: " + d.devCode : "Code sent.");
+        updateAccountNav();
+        render();
+      })();
+    } else if (action === "cloud-cancel-confirm") {
+      e.preventDefault();
+      clearPendingConfirm();
+      updateAccountNav();
+      render();
     } else if (action === "cloud-signout") {
       e.preventDefault();
       cloudSignOut();
+    } else if (action === "pip-widget") {
+      e.preventDefault();
+      openReadingWidget();
+    } else if (action === "install-app") {
+      e.preventDefault();
+      if (deferredInstall) {
+        const p = deferredInstall;
+        deferredInstall = null;
+        p.prompt();
+        p.userChoice.then(() => showInstallButtons(false)).catch(() => {});
+      } else {
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        toast(ios ? "On iPhone or iPad: tap Share, then Add to Home Screen." : "Open your browser menu and choose Install app.");
+      }
     } else if (action === "site-theme-panel") {
       e.preventDefault();
       const panel = document.getElementById("site-theme-panel");
@@ -3863,6 +5397,13 @@
         panel.hidden = !open;
         if (btn) btn.setAttribute("aria-expanded", String(open));
       }
+    } else if (action === "set-site-mode") {
+      e.preventDefault();
+      if (el.dataset.mode !== "light" && el.dataset.mode !== "dark") return;
+      state.siteMode = el.dataset.mode;
+      persist("siteMode");
+      applySiteMode();
+      toast((el.dataset.mode === "dark" ? "Dark" : "Light") + " mode on");
     } else if (action === "set-site-theme") {
       e.preventDefault();
       if (SITE_THEMES.indexOf(el.dataset.theme) < 0) return;
@@ -3923,6 +5464,20 @@
       persist("siteCustom");
       applySiteTheme();
       toast("Text size: " + sz);
+    } else if (action === "set-site-pattern") {
+      e.preventDefault();
+      const p = ["none", "dots", "grid"].indexOf(el.dataset.pattern) >= 0 ? el.dataset.pattern : "none";
+      state.siteCustom = Object.assign({}, currentSiteCustom(), { pattern: p });
+      persist("siteCustom");
+      applySiteTheme();
+      toast("Background pattern: " + p);
+    } else if (action === "set-site-links") {
+      e.preventDefault();
+      const l = el.dataset.links === "underline" ? "underline" : "color";
+      state.siteCustom = Object.assign({}, currentSiteCustom(), { links: l });
+      persist("siteCustom");
+      applySiteTheme();
+      toast("Links: " + l);
     } else if (action === "toggle-site-dyslexia") {
       e.preventDefault();
       const cur = currentSiteCustom();
@@ -3931,9 +5486,45 @@
       persist("siteCustom");
       applySiteTheme();
       toast(next ? "Dyslexia-friendly font on" : "Dyslexia-friendly font off");
+    } else if (action === "toggle-site-compact") {
+      e.preventDefault();
+      const cur = currentSiteCustom();
+      const next = !cur.compact;
+      state.siteCustom = Object.assign({}, cur, { compact: next });
+      persist("siteCustom");
+      applySiteTheme();
+      toast(next ? "Compact mode on" : "Compact mode off");
+    } else if (action === "toggle-site-contrast") {
+      e.preventDefault();
+      const cur = currentSiteCustom();
+      const next = !cur.contrast;
+      state.siteCustom = Object.assign({}, cur, { contrast: next });
+      persist("siteCustom");
+      applySiteTheme();
+      toast(next ? "High contrast on" : "High contrast off");
+    } else if (action === "set-site-btn") {
+      e.preventDefault();
+      const v = SITE_BTN_OPTS.indexOf(el.dataset.btn) >= 0 ? el.dataset.btn : "gradient";
+      state.siteCustom = Object.assign({}, currentSiteCustom(), { btn: v });
+      persist("siteCustom");
+      applySiteTheme();
+      toast("Button style: " + v);
+    } else if (action === "set-site-bg") {
+      e.preventDefault();
+      const v = SITE_BG_OPTS.indexOf(el.dataset.bg) >= 0 ? el.dataset.bg : "vivid";
+      state.siteCustom = Object.assign({}, currentSiteCustom(), { bg: v });
+      persist("siteCustom");
+      applySiteTheme();
+      toast("Background: " + v);
+    } else if (action === "set-site-cardstyle") {
+      e.preventDefault();
+      const v = ["flat","glass","raised"].indexOf(el.dataset.cardstyle) >= 0 ? el.dataset.cardstyle : "glass";
+      state.siteCustom = Object.assign({}, currentSiteCustom(), { cardStyle: v });
+      persist("siteCustom");
+      applySiteTheme();
+      toast("Card style: " + v);
     } else if (action === "toggle-home-widget" || action === "remove-home-widget") {
       e.preventDefault();
-      if (guestBlocked()) return;
       const wid = el.dataset.widget;
       let list = (state.homeWidgets || []).slice();
       const has = list.indexOf(wid) >= 0;
@@ -4075,6 +5666,9 @@
     } else if (action === "page-next") {
       e.preventDefault();
       turnReaderPage(1);
+    } else if (action === "open-book-cover") {
+      e.preventDefault();
+      openBookCover();
     } else if (action === "create-collection") {
       if (guestBlocked()) return;
       const input = document.getElementById("new-coll-name");
@@ -4138,6 +5732,12 @@
       else { if (i >= 0) c.ids.splice(i, 1); }
       persist("collections");
       toast(el.checked ? "Added to collection" : "Removed from collection");
+    } else if (action === "clear-recent-searches") {
+      e.preventDefault();
+      state.recentSearches = [];
+      persist("recentSearches");
+      const ac = document.getElementById("search-ac");
+      if (ac) ac.remove();
     } else if (action === "card-collections") {
       e.preventDefault(); e.stopPropagation();
       if (guestBlocked()) return;
@@ -4164,6 +5764,11 @@
     } else if (action === "show-info") {
       const info = el.dataset.info || "";
       if (info) toast(info, 4000);
+    } else if (action === "copy-reader-link") {
+      e.preventDefault();
+      const url = location.href;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied")).catch(() => toast("Could not copy"));
+      else toast("Could not copy");
     } else if (action === "toggle-read-aloud-panel") {
       const panel = document.getElementById("read-aloud-panel");
       if (panel) {
@@ -4381,6 +5986,11 @@
       persist("settings");
       toast(m === 0 ? "Daily goal turned off" : "Daily goal set to " + m + " minutes");
       render();
+    } else if (action === "copy-story-link") {
+      e.preventDefault();
+      const url = location.origin + location.pathname + "#/story/" + (el.dataset.story || "");
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied")).catch(() => toast("Could not copy"));
+      else toast("Could not copy");
     } else if (action === "download-offline") {
       if (guestBlocked()) return;
       const s = findStory(id);
@@ -4410,8 +6020,10 @@
       const first = form.querySelector(".avatar-choice");
       form.querySelectorAll(".avatar-choice").forEach((b, i) => { const on = i === 0; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
       updateAvatarPreview(form);
-    } else if (action === "signout") {
+    } else     if (action === "signout") {
+      if (state.account && state.account.username) saveUserFriends(state.account.username);
       state.account = null;
+      state.friendMsg = null;
       persist("account");
       draftLoc = null;
       locRequest++;
@@ -4439,7 +6051,7 @@
   document.addEventListener("click", (e) => {
     const panel = document.getElementById("site-theme-panel");
     if (!panel || panel.hidden) return;
-    if (e.target.closest && e.target.closest(".site-theme-wrap")) return;
+    if (e.target.closest && (e.target.closest(".site-theme-wrap") || e.target.closest("#site-theme-btn") || e.target.closest(".theme-nav-btn"))) return;
     closeSiteThemePanel();
   });
 
@@ -4464,6 +6076,106 @@
       if (q) p.set("q", q); else p.delete("q");
       const qs = p.toString();
       go("#/browse" + (qs ? "?" + qs : ""));
+    } else if (form.id === "friends-search-form") {
+      e.preventDefault();
+      const q = String(form.querySelector('input[name="q"]').value || "").trim();
+      const p = new URLSearchParams(location.hash.split("?")[1] || "");
+      if (q) p.set("q", q); else p.delete("q");
+      go("#/friends" + (p.toString() ? "?" + p.toString() : ""));
+    } else if (form.id === "friends-add-form") {
+      e.preventDefault();
+      const input = form.querySelector('input[name="username"]');
+      const uname = String((input && input.value) || "").trim().toLowerCase().replace(/^@+/, "");
+      const fail = (text) => { state.friendMsg = { text: text, ok: false }; render(); };
+      if (!state.cloudUser) { fail("Sign in to send friend requests."); toast("Sign in to send friend requests."); return; }
+      if (!state.account || !state.account.username) { state.friendMsg = { text: "Create your reader profile first.", ok: false }; render(); return; }
+      if (!uname) return;
+      const now = Date.now();
+      if (state.lastFriendRequestAt && now - state.lastFriendRequestAt < 3000) { fail("Please wait a moment before sending another request."); return; }
+      state.lastFriendRequestAt = now;
+      if (uname.toLowerCase() === String(myUsername() || "").toLowerCase()) { fail("That is your own username. Enter a friend's username."); return; }
+      if ((state.blocked || []).some((x) => String(x).toLowerCase() === uname)) { fail("You have blocked @" + uname + "."); return; }
+      if ((state.friends || []).some((x) => String(x).toLowerCase() === uname)) { fail("You are already friends with @" + uname + "."); return; }
+      if ((state.pendingFriends || []).some((x) => String(x).toLowerCase() === uname)) { fail("You already sent a request to @" + uname + "."); return; }
+      state.friendMsg = { text: "Checking if @" + uname + " is a real reader…", ok: true };
+      render();
+      findRealUser(uname).then((user) => {
+        if (!user) {
+          state.friendMsg = { text: "User not found. No reader with the username @" + uname + " exists. Check the spelling and try again.", ok: false };
+          toast("User not found: @" + uname);
+          render();
+          return;
+        }
+        const realName = user.username;
+        const realDisplayName = user.name || user.username;
+        const low = String(realName).toLowerCase();
+        if (low === myUsername()) {
+          state.friendMsg = { text: "That is your own username. Enter a friend's username.", ok: false };
+          render();
+          return;
+        }
+        if (!state.friends) state.friends = [];
+        if (!state.pendingFriends) state.pendingFriends = [];
+        if (!state.sentRequests) state.sentRequests = [];
+        if (state.friends.some((x) => String(x).toLowerCase() === low)) {
+          state.friendMsg = { text: "You are already friends with @" + realName + ".", ok: false };
+          render();
+          return;
+        }
+        if (state.pendingFriends.some((x) => String(x).toLowerCase() === low)) {
+          state.friendMsg = { text: "You already sent a request to @" + realName + ".", ok: false };
+          render();
+          return;
+        }
+        const finishSend = (extra) => {
+          state.handledRequests = (state.handledRequests || []).filter((x) => String(x).toLowerCase() !== low);
+          state.pendingFriends.push(realName);
+          if (!state.sentRequests.some((x) => String(x && x.to ? x.to : x).toLowerCase() === low)) state.sentRequests.push({ to: realName, at: Date.now() });
+          if (extra) applySocialState(extra);
+          state.friendMsg = { text: "Friend request sent to @" + realName + (realDisplayName && realDisplayName !== realName ? " (" + realDisplayName + ")" : "") + ". They must accept it before you become friends.", ok: true };
+          persist("pendingFriends"); persist("sentRequests"); persist("handledRequests");
+          toast("Request sent to @" + realName);
+          if (typeof pushNotification === "function") pushNotification("Friend request sent to @" + realName);
+          if (typeof cloudPush === "function") cloudPush();
+          render();
+        };
+        if (state.cloudUser) {
+          socialApi("/request", { username: realName }).then((r) => {
+            if (r.error) { state.friendMsg = { text: r.error, ok: false }; render(); return; }
+            finishSend(r.data && r.data.state);
+          }).catch(() => { state.friendMsg = { text: "Could not send the request. Try again.", ok: false }; render(); });
+          return;
+        }
+        relayAdd("requests", realName, { from: state.account.username, name: state.account.name || state.account.username, at: Date.now() });
+        finishSend(null);
+      }).catch(() => {
+        state.friendMsg = { text: "Could not check that username. Try again.", ok: false };
+        render();
+      });
+    } else if (form.id === "friends-chat-form") {
+      e.preventDefault();
+      const friend = form.dataset.friend;
+      const text = String(form.querySelector('input[name="text"]').value || "").trim();
+      if (!text || !friend) return;
+      if (!state.chats) state.chats = {};
+      if (!state.chats[friend]) state.chats[friend] = [];
+      state.chats[friend].push({ mine: true, text, time: new Date().toLocaleTimeString(), pending: true });
+      persist("chats");
+      form.querySelector('input[name="text"]').value = "";
+      render();
+      setTimeout(() => { const inp = document.querySelector('#friends-chat-form input[name="text"]'); if (inp) { inp.focus(); try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} } }, 0);
+      if (state.cloudUser) {
+        socialApi("/messages", { to: friend, body: text }).then((r) => {
+          if (r.error) {
+            if (state.chats[friend]) state.chats[friend] = state.chats[friend].filter((m) => !(m.pending && m.text === text));
+            persist("chats");
+            toast(r.error);
+            render();
+            return;
+          }
+          loadChatMessages(friend);
+        }).catch(() => { toast("Message not sent. Check your connection and try again."); });
+      }
     } else if (form.id === "comment-form" || form.classList.contains("reply-form")) {
       e.preventDefault();
       submitComment(form);
@@ -4585,19 +6297,39 @@
   });
 
   // Selection-based highlighting in the reader.
+  function hideHlButton() {
+    const b = document.getElementById("hl-float-btn");
+    if (b) b.remove();
+  }
+  // Remove the button as soon as the selection is gone or leaves the reader text.
+  document.addEventListener("selectionchange", () => {
+    const b = document.getElementById("hl-float-btn");
+    if (!b) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.toString().trim()) { b.remove(); return; }
+    const container = sel.getRangeAt(0).commonAncestorContainer;
+    const node = container.nodeType === 3 ? container.parentNode : container;
+    if (!node || !node.closest || !node.closest(".book-page-inner, .leaf-text")) b.remove();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#hl-float-btn")) return;
+    hideHlButton();
+  }, true);
+  window.addEventListener("scroll", hideHlButton, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideHlButton(); });
+
   document.addEventListener("mouseup", (e) => {
     if (e.target && e.target.closest && e.target.closest("#hl-float-btn")) return;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) return;
+    if (!sel || sel.isCollapsed) { hideHlButton(); return; }
     const text = sel.toString().trim();
-    if (!text || text.length < 3) return;
+    if (!text || text.length < 3) { hideHlButton(); return; }
     const range = sel.getRangeAt(0);
     const container = range.commonAncestorContainer;
     const node = container.nodeType === 3 ? container.parentNode : container;
-    if (!node || !node.closest || !node.closest(".reader-body")) return;
+    if (!node || !node.closest || !node.closest(".book-page-inner, .leaf-text")) { hideHlButton(); return; }
     // remove existing floating button
-    const old = document.getElementById("hl-float-btn");
-    if (old) old.remove();
+    hideHlButton();
     const rect = range.getBoundingClientRect();
     const btn = document.createElement("button");
     btn.id = "hl-float-btn";
@@ -4605,9 +6337,12 @@
     btn.className = "btn btn-primary btn-sm";
     btn.textContent = "Highlight";
     btn.style.position = "fixed";
-    btn.style.left = (rect.left + rect.width / 2 - 40) + "px";
-    btn.style.top = (rect.top - 36) + "px";
+    btn.style.left = Math.max(8, Math.min(window.innerWidth - 96, rect.left + rect.width / 2 - 40)) + "px";
+    btn.style.top = Math.max(8, rect.top - 36) + "px";
     btn.style.zIndex = "10000";
+    // Keep the selection alive while the button is pressed.
+    btn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); });
+    btn.addEventListener("mousedown", (ev) => { ev.preventDefault(); });
     btn.addEventListener("click", () => {
       const sid = window.__readerStory;
       if (!sid) return;
@@ -4615,22 +6350,45 @@
       state.highlights[sid] = state.highlights[sid] || [];
       state.highlights[sid].push({ id: "h" + Date.now(), chapter: window.__readerChapter, text: text.slice(0, 500), note: "", at: Date.now() });
       persist("highlights");
-      btn.remove();
-      try { window.getSelection().removeAllRanges(); } catch (e) {}
+      hideHlButton();
+      try { window.getSelection().removeAllRanges(); } catch (err) {}
       toast("Highlighted");
       render();
     });
     document.body.appendChild(btn);
     // auto-remove after a while
-    setTimeout(() => { const b = document.getElementById("hl-float-btn"); if (b) b.remove(); }, 6000);
+    clearTimeout(window.__hlBtnTimer);
+    window.__hlBtnTimer = setTimeout(hideHlButton, 6000);
   });
 
   /* ---------------- Stats widget drag and drop ---------------- */
 
   let _dragWidget = null;
+  let _touchDragActive = false;
+  let _mouseDragActive = false;
+  let _nativeDragStarted = false;
+  function applyWidgetDrop(wid, overTileEl) {
+    const list = (state.homeWidgets || []).slice();
+    if (list.indexOf(wid) < 0) list.push(wid);
+    if (overTileEl && overTileEl.dataset && overTileEl.dataset.widget && overTileEl.dataset.widget !== wid) {
+      const from = list.indexOf(wid);
+      if (from >= 0) list.splice(from, 1);
+      const to = list.indexOf(overTileEl.dataset.widget);
+      list.splice(to < 0 ? list.length : to, 0, wid);
+    }
+    state.homeWidgets = list;
+    persist("homeWidgets");
+    render();
+    toast("Home screen updated");
+  }
+  // (Removed mousedown preventDefault: it was suppressing the click event on widget buttons in Chrome.)
   document.addEventListener("dragstart", (e) => {
     const tile = e.target && e.target.closest ? e.target.closest("[data-widget-drag]") : null;
     if (!tile) return;
+    // Let buttons inside a tile (Add to home, Remove) keep working normally.
+    // Do NOT preventDefault here: in Chrome that cancels the following click event.
+    if (e.target.closest && e.target.closest("button")) { e.stopPropagation(); return; }
+    _nativeDragStarted = true;
     _dragWidget = tile.dataset.widgetDrag;
     tile.classList.add("is-dragging");
     if (e.dataTransfer) {
@@ -4654,24 +6412,101 @@
     const zone = e.target && e.target.closest ? e.target.closest("[data-widget-drop]") : null;
     if (!zone || !_dragWidget) return;
     e.preventDefault();
-    if (!state.cloudUser) { _dragWidget = null; return; }
     const wid = _dragWidget;
-    const list = (state.homeWidgets || []).slice();
-    if (list.indexOf(wid) < 0) list.push(wid);
     const overTile = e.target.closest ? e.target.closest(".home-widget") : null;
-    if (overTile && overTile.dataset.widget && overTile.dataset.widget !== wid) {
-      const from = list.indexOf(wid);
-      if (from >= 0) list.splice(from, 1);
-      const to = list.indexOf(overTile.dataset.widget);
-      list.splice(to < 0 ? list.length : to, 0, wid);
-    }
-    state.homeWidgets = list;
-    persist("homeWidgets");
+    applyWidgetDrop(wid, overTile);
     _dragWidget = null;
-    render();
-    toast("Home screen updated");
   });
   document.addEventListener("dragend", () => {
+    _nativeDragStarted = false;
+    _dragWidget = null;
+    document.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+    document.querySelectorAll("[data-widget-drop].drag-over").forEach((el) => el.classList.remove("drag-over"));
+  });
+
+  /* ---- Touch drag support for stat widgets ---- */
+  document.addEventListener("touchstart", (e) => {
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const tile = e.target && e.target.closest ? e.target.closest("[data-widget-drag]") : null;
+    if (!tile) return;
+    if (!tile.classList.contains("home-widget")) return;
+    _dragWidget = tile.dataset.widgetDrag;
+    _touchDragActive = true;
+    tile.classList.add("is-dragging");
+    // prevent scrolling while dragging
+    e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("touchmove", (e) => {
+    if (!_touchDragActive || !_dragWidget) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    e.preventDefault();
+    // find drop zone under finger
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const zone = el && el.closest ? el.closest("[data-widget-drop]") : null;
+    document.querySelectorAll("[data-widget-drop].drag-over").forEach((z) => { if (z !== zone) z.classList.remove("drag-over"); });
+    if (zone) zone.classList.add("drag-over");
+  }, { passive: false });
+  document.addEventListener("touchend", (e) => {
+    if (!_touchDragActive) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t && _dragWidget) {
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      const zone = el && el.closest ? el.closest("[data-widget-drop]") : null;
+      if (zone) {
+        const overTile = el && el.closest ? el.closest(".home-widget") : null;
+        applyWidgetDrop(_dragWidget, overTile);
+      }
+    }
+    _dragWidget = null;
+    _touchDragActive = false;
+    document.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+    document.querySelectorAll("[data-widget-drop].drag-over").forEach((el) => el.classList.remove("drag-over"));
+  }, { passive: false });
+  document.addEventListener("touchcancel", () => {
+    _dragWidget = null;
+    _touchDragActive = false;
+    document.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+    document.querySelectorAll("[data-widget-drop].drag-over").forEach((el) => el.classList.remove("drag-over"));
+  });
+
+  /* ---- Mouse drag fallback for stat widgets (handles cases where native HTML5 drag does not fire) ---- */
+  document.addEventListener("mousedown", (e) => {
+    if (_nativeDragStarted) return;
+    const tile = e.target && e.target.closest ? e.target.closest("[data-widget-drag]") : null;
+    if (!tile) return;
+    // Don't hijack button clicks.
+    if (e.target && e.target.closest && e.target.closest("button") && e.target.closest("button") !== tile) return;
+    _mouseDragActive = true;
+    _dragWidget = tile.dataset.widgetDrag;
+    tile.classList.add("is-dragging");
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!_mouseDragActive || !_dragWidget) return;
+    if (_nativeDragStarted) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const zone = el && el.closest ? el.closest("[data-widget-drop]") : null;
+    document.querySelectorAll("[data-widget-drop].drag-over").forEach((z) => { if (z !== zone) z.classList.remove("drag-over"); });
+    if (zone) zone.classList.add("drag-over");
+  });
+  document.addEventListener("mouseup", (e) => {
+    if (!_mouseDragActive) return;
+    _mouseDragActive = false;
+    if (_nativeDragStarted) {
+      _dragWidget = null;
+      document.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+      document.querySelectorAll("[data-widget-drop].drag-over").forEach((el) => el.classList.remove("drag-over"));
+      return;
+    }
+    if (_dragWidget) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = el && el.closest ? el.closest("[data-widget-drop]") : null;
+      if (zone) {
+        const overTile = el && el.closest ? el.closest(".home-widget") : null;
+        applyWidgetDrop(_dragWidget, overTile);
+      }
+    }
     _dragWidget = null;
     document.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
     document.querySelectorAll("[data-widget-drop].drag-over").forEach((el) => el.classList.remove("drag-over"));
@@ -4710,15 +6545,115 @@
 
   let lastReaderKey = null;
 
+  let lastNavKey = null;
+  function positionBottomNavPill(animate) {
+    const nav = document.querySelector(".bottom-nav");
+    if (!nav) return;
+    const pill = nav.querySelector(".bottom-nav-pill");
+    if (!pill) return;
+    // The bubble wraps the active tab, or the Theme button while its panel is open.
+    const themeBtn = nav.querySelector('.theme-nav-btn[aria-expanded="true"]');
+    const active = themeBtn || nav.querySelector("a.active");
+    if (!active || !active.offsetWidth) { pill.style.opacity = "0"; return; }
+    const growX = 4;
+    const growY = 4;
+    // Measure real boxes so the bubble stays centered inside the bar.
+    const nr = nav.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    const borderL = nav.clientLeft || 0;
+    const borderT = nav.clientTop || 0;
+    const w = ar.width + growX * 2;
+    const h = Math.min(ar.height + growY * 2, Math.max(ar.height, nav.clientHeight - 6));
+    const x = ar.left - nr.left - borderL + nav.scrollLeft - growX;
+    const y = ar.top - nr.top - borderT - (h - ar.height) / 2;
+    pill.style.opacity = "1";
+    pill.style.width = w + "px";
+    pill.style.height = h + "px";
+    if (!animate) pill.style.transition = "none";
+    pill.style.transform = "translate(" + x + "px," + y + "px)";
+    if (!animate) { void pill.offsetWidth; pill.style.transition = ""; }
+  }
+  window.addEventListener("resize", () => positionBottomNavPill(false));
+  window.addEventListener("load", () => positionBottomNavPill(false));
+
   function setActiveNav(page) {
     let nav = page;
     if (page === "story" || page === "read") nav = "";
+    if (page === "search" || page === "genres") nav = "browse";
+    if (page === "settings" || page === "profile") nav = "account";
+    if (page === "chat") nav = "friends";
     if (page === "signup" || page === "account") nav = "account";
+    if (page === "friends") nav = "friends";
     if (page === "home" || page === "") nav = "home";
     document.querySelectorAll("[data-nav]").forEach((a) => {
       a.classList.toggle("active", a.dataset.nav === nav);
     });
+    const animate = lastNavKey !== null && lastNavKey !== nav;
+    lastNavKey = nav;
+    // Keep the active item in view on the swipeable phone bar.
+    const navBar = document.querySelector(".bottom-nav");
+    const activeLink = navBar ? navBar.querySelector("a.active") : null;
+    if (navBar && activeLink && navBar.scrollWidth > navBar.clientWidth + 1) {
+      const maxLeft = navBar.scrollWidth - navBar.clientWidth;
+      const target = activeLink.offsetLeft - (navBar.clientWidth - activeLink.offsetWidth) / 2;
+      navBar.scrollTo({ left: Math.max(0, Math.min(target, maxLeft)), behavior: animate ? "smooth" : "auto" });
+    }
+    requestAnimationFrame(() => positionBottomNavPill(animate));
   }
+  document.addEventListener("scroll", (e) => {
+    const n = e.target;
+    if (n && n.classList && n.classList.contains("bottom-nav")) positionBottomNavPill(false);
+  }, true);
+  // Drag the floating dock sideways with a mouse or pen too (phones swipe natively).
+  (function initDockSwipe() {
+    const nav = document.querySelector(".bottom-nav");
+    if (!nav) return;
+    let down = false, moved = false, startX = 0, startScroll = 0;
+    nav.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") return;
+      if (e.button !== 0 || nav.scrollWidth <= nav.clientWidth + 1) return;
+      down = true; moved = false; startX = e.clientX; startScroll = nav.scrollLeft;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) < 6) return;
+      if (!moved) { moved = true; nav.classList.add("dragging"); nav.style.scrollSnapType = "none"; }
+      nav.scrollLeft = startScroll - dx;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const end = () => {
+      if (!down) return;
+      down = false;
+      nav.classList.remove("dragging");
+      nav.style.scrollSnapType = "";
+      if (moved) { nav.dataset.dragged = "1"; setTimeout(() => { delete nav.dataset.dragged; }, 90); }
+      moved = false;
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    nav.addEventListener("click", (e) => {
+      if (nav.dataset.dragged === "1") { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    nav.addEventListener("dragstart", (e) => e.preventDefault());
+  })();
+  // When the Theme panel opens or closes, slide the bubble onto the Theme tab and keep it in view.
+  (function watchThemeBtnBubble() {
+    const btn = document.getElementById("site-theme-btn");
+    const nav = document.querySelector(".bottom-nav");
+    if (!btn || !nav) return;
+    const sync = () => {
+      const open = btn.getAttribute("aria-expanded") === "true";
+      const target = open ? btn : nav.querySelector("a.active");
+      positionBottomNavPill(true);
+      if (target && nav.scrollWidth > nav.clientWidth + 1) {
+        const maxLeft = nav.scrollWidth - nav.clientWidth;
+        const wanted = target.offsetLeft - (nav.clientWidth - target.offsetWidth) / 2;
+        nav.scrollTo({ left: Math.max(0, Math.min(wanted, maxLeft)), behavior: "smooth" });
+      }
+    };
+    new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ["aria-expanded"] });
+  })();
 
   // Soft staggered rise-in for cards and sections that are on screen when a page opens.
   function initReveal() {
@@ -4736,11 +6671,11 @@
     });
   }
 
-  // Rotate the three hero covers on their own every 7 seconds with a soft fade.
+  // Rotate the three hero covers on their own every 6 seconds with a soft fade.
   function startHeroFan() {
     const sets = window.__heroSets || [];
     if (sets.length < 2) return;
-    let i = 0;
+    let i = window.__heroIdx || 0;
     window.__heroFanTimer = setInterval(() => {
       const fan = document.querySelector(".hero-fan");
       if (!fan || document.body.dataset.page !== "home") {
@@ -4749,6 +6684,7 @@
         return;
       }
       i = (i + 1) % sets.length;
+      window.__heroIdx = i;
       fan.classList.add("fan-swap");
       setTimeout(() => {
         const f = document.querySelector(".hero-fan");
@@ -4758,21 +6694,95 @@
         f.classList.add("fan-in");
         setTimeout(() => { if (f) f.classList.remove("fan-in"); }, 650);
       }, 420);
-    }, 7000);
+    }, 6000);
   }
 
   function applyView(html, page, title) {
+    // Keep the AI chat panel out of #app while replacing the page HTML.
+    const __aiPanel = document.getElementById("ai-chat-panel");
+    if (__aiPanel && app.contains(__aiPanel)) {
+      __aiPanel.classList.remove("ai-chat-page");
+      __aiPanel.hidden = true;
+      document.body.appendChild(__aiPanel);
+    }
     app.innerHTML = html;
+    if (page === "ask") {
+      const mount = document.getElementById("ask-chat-mount");
+      if (__aiPanel && mount) {
+        __aiPanel.hidden = false;
+        __aiPanel.classList.add("ai-chat-page");
+        mount.appendChild(__aiPanel);
+        const aiLog = document.getElementById("ai-chat-log");
+        if (aiLog && !aiLog.childElementCount) {
+          const fabEl = document.getElementById("ai-chat-fab");
+          if (fabEl) setTimeout(function () { try { fabEl.click(); } catch (e) {} }, 40);
+        } else if (aiLog) {
+          aiLog.scrollTop = aiLog.scrollHeight;
+        }
+      }
+    }
+    if (page === "education" || page === "study") {
+      setTimeout(() => {
+        try {
+          ensureEducationLoaded(() => {
+            const p0 = parseHash().parts[0] || "";
+            if (p0 === "education" || p0 === "study") { skipScrollReset = true; render(); }
+          });
+        } catch (e) {}
+      }, 40);
+    }
+    if (page === "browse") {
+      setTimeout(() => {
+        try {
+          const gp = parseHash().params.get("genre") || "";
+          if (gp && window.__genreFiles && window.__genreFiles[gp]) {
+            ensureGenreLoaded(gp, () => {
+              const cur = parseHash();
+              if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }
+            });
+          } else if (gp && window.__catalogInfo && !(allStories().some((s) => s.genre === gp))) {
+            try {
+              window.__loadMoreBooks(window.__catalogInfo.extraTotal, () => {
+                const cur = parseHash();
+                if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }
+              });
+            } catch (e) {}
+          }
+        } catch (e) {}
+      }, 40);
+    }
+    const chatLog = document.getElementById("chat-log");
+    if (chatLog) { setTimeout(() => { chatLog.scrollTop = chatLog.scrollHeight; }, 0); }
+    const staleHl = document.getElementById("hl-float-btn");
+    if (staleHl) staleHl.remove();
     updateAccountNav();
+    updatePipButtons();
     setActiveNav(page);
-    if (page === "read") { paginateBook(); renderReaderPage(); }
+    if (page === "read") { paginateBook(); renderReaderPage(); startFloatTimer(); } else { stopFloatTimer(true); }
     document.body.dataset.page = page;
     document.title = title;
+    if (page === "browse" && location.hash.indexOf("#/search") === 0) {
+      const sp = document.querySelector("#browse-form input[name='q']");
+      if (sp) setTimeout(() => { try { sp.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    }
     if (page === "write") updateWritePreview();
     if (page === "signup") {
       if (draftLoc) restoreLocUI();
       const form = document.getElementById("signup-form");
       if (form) { updateAvatarPreview(form); updateProfileCardPreview(form); }
+    }
+    if (window.__friendsPoll) { clearInterval(window.__friendsPoll); window.__friendsPoll = null; }
+    if (page === "friends") {
+      const cw = parseHash().params.get("chat") || "";
+      if (cw && state.cloudUser && typeof loadChatMessages === "function") setTimeout(() => { loadChatMessages(cw, { silent: true }); }, 200);
+      window.__friendsPoll = setInterval(() => {
+        const cur = parseHash();
+        if ((cur.parts[0] || "") !== "friends") { clearInterval(window.__friendsPoll); window.__friendsPoll = null; return; }
+        if (!state.cloudUser) return;
+        const chat = cur.params.get("chat") || "";
+        if (chat) loadChatMessages(chat, { silent: true });
+        syncFriendRequests();
+      }, 8000);
     }
     if (page === "read") {
       const rparts = location.hash.replace(/^#\/?/, "").split("/");
@@ -4780,13 +6790,73 @@
       setTimeout(() => applyReaderCoverGlow(s), 80);
     }
     if (window.__heroFanTimer) { clearInterval(window.__heroFanTimer); window.__heroFanTimer = null; }
-    if (page === "home") startHeroFan();
+    if (page === "home" && document.querySelector(".hero-fan")) startHeroFan();
     initReveal();
     const ae = document.activeElement;
     const tag = ae && ae.tagName ? ae.tagName.toLowerCase() : "";
     if (tag !== "input" && tag !== "textarea" && tag !== "select") {
       try { app.focus({ preventScroll: true }); } catch (e) {}
     }
+  }
+
+  function viewEducation(params) {
+    const cls = params.get("class") || "";
+    const subject = params.get("subject") || "";
+    const info = window.__catalogInfo || { eduLoading: false };
+    const all = allStories().filter((s) => s.genre === "Education");
+    let list = all;
+    if (cls) list = list.filter((s) => (s.tags || []).indexOf(cls) >= 0);
+    if (subject) list = list.filter((s) => (s.tags || []).indexOf(subject.toLowerCase()) >= 0);
+    list = list.slice().sort((a, b) => (b.reads || 0) - (a.reads || 0));
+    const classes = ["class 6", "class 7", "class 8", "class 9", "class 10", "class 11", "class 12", "college & exams"];
+    const subjects = ["Mathematics", "Physics", "Chemistry", "Biology", "Science", "Social Science", "History", "Geography", "English", "Hindi", "Economics", "Computer Science", "Commerce"];
+    const urlFor = (over) => {
+      const p = new URLSearchParams();
+      const next = Object.assign({ class: cls, subject: subject, n: params.get("n") || "" }, over);
+      Object.keys(next).forEach((k) => { if (next[k]) p.set(k, next[k]); });
+      const qs = p.toString();
+      return "#/education" + (qs ? "?" + qs : "");
+    };
+    const pageSize = 30;
+    const requested = Number(params.get("n"));
+    const shown = Math.min(list.length, Number.isFinite(requested) && requested > 0 ? Math.max(pageSize, requested) : pageSize);
+    const eduLoading = !!(info.eduLoading || !info.eduLoadedOnce);
+    return `<div class="container education-page">
+      <div class="edu-hero">
+        <p class="eyebrow">Study & reference</p>
+        <h1>Education books for every class</h1>
+        <p class="page-sub">NCERT, CBSE and other school textbooks, plus college and exam reference books. Pick a class or a subject to narrow the list.</p>
+      </div>
+      <div class="edu-filters">
+        <div class="edu-filter-row"><span class="edu-filter-label">Class</span><div class="chips">
+          <a class="chip ${!cls ? "active" : ""}" href="${urlFor({ class: "" })}${!cls ? "" : ""}">All classes</a>
+          ${classes.map((c) => `<a class="chip ${cls === c ? "active" : ""}" href="${urlFor({ class: cls === c ? "" : c })}">${c === "college & exams" ? "College & exams" : "Class " + c.replace("class ", "")}</a>`).join("")}
+        </div></div>
+        <div class="edu-filter-row"><span class="edu-filter-label">Subject</span><div class="chips">
+          <a class="chip ${!subject ? "active" : ""}" href="${urlFor({ subject: "" })}">All subjects</a>
+          ${subjects.map((s) => `<a class="chip ${subject.toLowerCase() === s.toLowerCase() ? "active" : ""}" href="${urlFor({ subject: subject.toLowerCase() === s.toLowerCase() ? "" : s })}">${esc(s)}</a>`).join("")}
+        </div></div>
+      </div>
+      <div class="results-bar">
+        <p class="results-count">${eduLoading ? "Loading study books… " : ""}<strong>${list.length}</strong> ${list.length === 1 ? "book" : "books"}${cls ? ` for <strong>${esc(cls === "college & exams" ? "college & exams" : "Class " + cls.replace("class ", ""))}</strong>` : ""}${subject ? ` in <strong>${esc(subject)}</strong>` : ""}</p>
+      </div>
+      ${list.length
+        ? `<div class="grid">${list.slice(0, shown).map((s) => cardHTML(s)).join("")}</div>
+        ${shown < list.length ? `<div class="load-more-wrap"><a class="btn btn-ghost" href="${urlFor({ n: Math.min(list.length, shown + pageSize) })}${cls || subject ? "" : ""}">Load more (${list.length - shown} remaining)</a></div>` : ""}`
+        : `<div class="empty"><h3>${eduLoading ? "Loading study books…" : "No books here yet"}</h3><p>${eduLoading ? "The study books are loading now. This takes a few seconds." : "Try another class or subject."}</p></div>`}
+      <div class="spacer-56"></div>
+    </div>`;
+  }
+
+  function viewAsk() {
+    return `<div class="container ask-page">
+      <div class="page-head ask-head">
+        <p class="eyebrow">Ask Inkwell</p>
+        <h1>Your book assistant</h1>
+        <p class="muted">Ask about any book, author or genre. The main AI model answers first. If it is busy, a free model answers instead.</p>
+      </div>
+      <div id="ask-chat-mount" class="ask-chat-mount"></div>
+    </div>`;
   }
 
   function viewAnalytics() {
@@ -4909,6 +6979,7 @@
     { title: "Browse stories", text: "Open Browse to find a story. Click any card to open its page, then tap Read to start reading.", route: "#/browse" },
     { title: "Save & collect", text: "On a story page, tap + Collection to group books into a reading list. Your saved books and collections live in Library.", route: "#/story/pride-prejudice" },
     { title: "Your library", text: "Library keeps your saved books, progress, and collections in one place.", route: "#/library" },
+    { title: "Make it yours", text: "Open the Theme button in the bottom bar to switch light or dark mode, pick a colour kit, and tune glow, motion, fonts and more.", route: "#/home" },
     { title: "Daily reading goal", text: "Set a daily or weekly reading goal in Settings to track your progress on the home page.", route: "#/home" }
   ];
   let tourIndex = 0;
@@ -4920,22 +6991,40 @@
     overlay.className = "tour-overlay";
     document.body.appendChild(overlay);
     const step = TOUR_STEPS[tourIndex];
-    if (step && step.route) location.hash = step.route;
+    const page = parseHash().parts[0] || "home";
+    if (step && step.route && page === "home") location.hash = step.route;
     setTimeout(() => renderTourStep(overlay), 400);
   }
   function renderTourStep(overlay) {
     const step = TOUR_STEPS[tourIndex];
     const dots = TOUR_STEPS.map((_, i) => `<span class="dot ${i === tourIndex ? "active" : ""}"></span>`).join("");
+    const pct = Math.round(((tourIndex + 1) / TOUR_STEPS.length) * 100);
     overlay.innerHTML = `<div class="tour-card">
       <span class="tour-badge">Welcome · ${tourIndex + 1}/${TOUR_STEPS.length}</span>
       <h3>${esc(step.title)}</h3>
       <p>${esc(step.text)}</p>
+      <div class="tour-progress"><span style="width:${pct}%"></span></div>
       <div class="tour-steps">${dots}</div>
       <div class="tour-actions">
         <button type="button" class="btn btn-ghost btn-sm tour-skip" data-action="tour-skip">Skip</button>
         <button type="button" class="btn btn-primary btn-sm" data-action="tour-next">${tourIndex === TOUR_STEPS.length - 1 ? "Done" : "Next →"}</button>
       </div>
     </div>`;
+    // Attach direct handlers so the buttons work even if delegated dispatch misses.
+    const skipBtn = overlay.querySelector("[data-action='tour-skip']");
+    const nextBtn = overlay.querySelector("[data-action='tour-next']");
+    if (skipBtn) skipBtn.addEventListener("click", (e) => { e.preventDefault(); closeTour(); });
+    if (nextBtn) nextBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      tourIndex++;
+      const o = document.getElementById("tour-overlay");
+      if (tourIndex >= TOUR_STEPS.length) closeTour();
+      else {
+        const step = TOUR_STEPS[tourIndex];
+        if (step && step.route) location.hash = step.route;
+        if (o) setTimeout(() => renderTourStep(o), 400);
+      }
+    });
   }
   function closeTour() {
     const o = document.getElementById("tour-overlay");
@@ -4943,11 +7032,24 @@
     try { localStorage.setItem("inkwell:tourSeen", "1"); } catch (e) {}
   }
 
+  let skipScrollReset = false;
   function render() {
+    try {
     const route = parseHash();
-    const page = route.parts[0] || "home";
+    const rawPage = route.parts[0] || "home";
+    // Old or shared links for these pages land on the real page instead of a dead end.
+    const ROUTE_ALIASES = { search: "browse", genres: "browse", settings: "account", profile: "account", chat: "friends", assistant: "ask", ai: "ask", bookmarks: "library" };
+    if (rawPage === "search" && !route.params.get("q") && route.parts.length > 1) {
+      route.params.set("q", decodeURIComponent(route.parts.slice(1).join(" ")));
+    }
+    const page = ROUTE_ALIASES[rawPage] || rawPage;
+    const isSearch = rawPage === "search";
     document.body.classList.toggle("in-reader", page === "read");
+    document.body.classList.toggle("in-browse", page === "browse");
+    document.body.classList.toggle("ask-open", page === "ask");
+    if (page === "read") { try { closeSiteThemePanel(); } catch (e) {} }
     let html = "";
+    let pageNotFound = false;
 
     if (page === "home") html = viewHome();
     else if (page === "browse") html = viewBrowse(route.params);
@@ -4967,11 +7069,16 @@
     else if (page === "stats") html = viewStats();
     else if (page === "admin") html = viewAdmin();
     else if (page === "feedback") html = viewFeedback(route.params);
+    else if (page === "education" || page === "study") html = viewEducation(route.params);
+    else if (page === "ask") html = viewAsk();
+    else if (page === "friends") { html = viewFriends(route.params); setTimeout(() => { try { syncFriendRequests(); } catch (e) {} }, 0); }
     else if (page === "analytics") html = viewAnalytics();
     else if (page === "year") html = viewYearInReview();
-    else html = viewNotFound("That page doesn't exist.");
+    else { html = viewNotFound("That page doesn't exist.", "Page not found"); pageNotFound = true; }
 
-    if (page !== "read") {
+    if (skipScrollReset) {
+      skipScrollReset = false;
+    } else if (page !== "read") {
       lastReaderKey = null;
       lastPct = -1;
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -4981,13 +7088,18 @@
 
     // page title
     let title = "Inkwell — read stories you can't put down";
-    if (page === "browse") title = "Browse stories — Inkwell";
+    if (page === "browse") title = (isSearch ? "Search" : "Browse stories") + " — Inkwell";
+    else if (page === "year") title = "Your year in review — Inkwell";
+    else if (page === "admin") title = "Admin — Inkwell";
     else if (page === "library") title = "Your library — Inkwell";
     else if (page === "signup") title = (state.account && route.params.get("edit") ? "Edit your details" : "Create your account") + " — Inkwell";
     else if (page === "signin") title = (state.cloudUser ? "Your account" : "Sign in") + " — Inkwell";
     else if (page === "account") title = "Your account — Inkwell";
     else if (page === "stats") title = "Your stats — Inkwell";
     else if (page === "feedback") title = "Feedback — Inkwell";
+    else if (page === "education" || page === "study") title = "Education & reference books — Inkwell";
+    else if (page === "friends") title = "Friends — Inkwell";
+    else if (page === "ask") title = "Ask Inkwell — AI assistant";
     else if (page === "analytics") title = "Your data (this browser) — Inkwell";
     else if (page === "write") title = (route.params.get("story") ? "Add a chapter" : "Write a story") + " — Inkwell";
     else if (page === "story") {
@@ -5004,6 +7116,8 @@
         }
       }
     }
+
+    if (pageNotFound) title = "Page not found — Inkwell";
 
     const prevPage = document.body.dataset.page || "";
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -5022,6 +7136,11 @@
       }
     } else {
       applyView(html, page, title);
+    }
+    } catch (err) {
+      console.error("Render error:", err);
+      const app = document.getElementById("app");
+      if (app) app.innerHTML = `<div class="container"><div class="empty"><h3>Something went wrong.</h3><p>We hit an error rendering this page. <a href="#/home">Go home</a> or try refreshing.</p><pre style="white-space:pre-wrap;font-size:12px;color:var(--muted)">${esc(String(err && err.message || err))}</pre></div></div>`;
     }
   }
 
@@ -5052,8 +7171,8 @@
       const angle = delta > 0 ? -180 * e : -180 * (1 - e);
       const lift = Math.sin(Math.PI * e);
       // bend the sheet: it dips away from the viewer mid-turn and twists slightly
-      const skew = (delta > 0 ? -1 : 1) * lift * 2.4;
-      const bulge = lift * 16;
+      const skew = (delta > 0 ? -1 : 1) * lift * 2.8;
+      const bulge = lift * 22;
       leaf.style.transform = "rotateY(" + angle.toFixed(2) + "deg) translateZ(" + bulge.toFixed(1) + "px) skewY(" + skew.toFixed(2) + "deg)";
       // Use an overlay for shading, not filter: filter flattens the 3D faces and mirrors the text.
       leaf.style.setProperty("--dim", (0.16 * lift).toFixed(3));
@@ -5068,20 +7187,20 @@
       if (!d.leaf) return;
       const leaf = d.leaf;
       const spread = document.getElementById("book-spread");
-      leaf.style.transition = "transform .52s cubic-bezier(.3, .7, .3, 1)";
+      leaf.style.transition = "transform .64s cubic-bezier(.32, .72, .24, 1)";
       if (commit) {
         window.__turning = true;
-        leaf.style.transform = d.delta > 0 ? "rotateY(-180deg)" : "rotateY(0deg)";
+        leaf.style.transform = d.delta > 0 ? "rotateY(-180deg) translateZ(0px)" : "rotateY(0deg) translateZ(0px)";
         leaf.style.setProperty("--dim", "0.1");
         leaf.style.setProperty("--bend", "0");
         const target = d.target;
-        setTimeout(() => { swapReaderSpread(target); }, 250);
-        setTimeout(() => { leaf.style.transition = ""; endReaderTurn(leaf, spread); }, 580);
+        setTimeout(() => { swapReaderSpread(target); }, 320);
+        setTimeout(() => { leaf.style.transition = ""; endReaderTurn(leaf, spread); }, 700);
       } else {
-        leaf.style.transform = d.delta > 0 ? "rotateY(0deg)" : "rotateY(-180deg)";
+        leaf.style.transform = d.delta > 0 ? "rotateY(0deg) translateZ(0px)" : "rotateY(-180deg) translateZ(0px)";
         leaf.style.setProperty("--dim", "0");
         leaf.style.setProperty("--bend", "0");
-        setTimeout(() => { endReaderTurn(leaf, spread); }, 560);
+        setTimeout(() => { endReaderTurn(leaf, spread); }, 660);
       }
     }
 
@@ -5192,31 +7311,179 @@
   // keyboard page-turn in the reader
   window.addEventListener("keydown", (e) => {
     if (!location.hash.startsWith("#/read/")) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); const btn = document.querySelector('[data-action="save"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "b" || e.key === "B")) { e.preventDefault(); const btn = document.querySelector('[data-action="bookmark-position"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "f" || e.key === "F")) { e.preventDefault(); const btn = document.querySelector('[data-action="toggle-focus"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "r" || e.key === "R")) { e.preventDefault(); const btn = document.querySelector('[data-action="read-aloud"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "o" || e.key === "O")) { e.preventDefault(); const btn = document.getElementById("options-btn"); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "c" || e.key === "C")) { e.preventDefault(); const btn = document.querySelector('[data-action="copy-reader-link"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "p" || e.key === "P")) { e.preventDefault(); const btn = document.querySelector('[data-action="pip-widget"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "h" || e.key === "H")) { e.preventDefault(); const btn = document.querySelector('[data-action="toggle-highlights"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "v" || e.key === "V")) { e.preventDefault(); const btn = document.querySelector('[data-action="toggle-read-aloud-panel"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=")) { e.preventDefault(); const btn = document.querySelector('[data-action="font-inc"]'); if (btn) btn.click(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "-" || e.key === "_")) { e.preventDefault(); const btn = document.querySelector('[data-action="font-dec"]'); if (btn) btn.click(); return; }
     if (e.key === "Escape") { closeReaderOptions(); return; }
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     if (e.key === "ArrowLeft") { turnReaderPage(-1); e.preventDefault(); }
     else if (e.key === "ArrowRight") { turnReaderPage(1); e.preventDefault(); }
+    else if (e.key === "b" || e.key === "B") { const btn = document.querySelector('[data-action="bookmark-position"]'); if (btn) { btn.click(); e.preventDefault(); } }
+    else if (e.key === "f" || e.key === "F") { const btn = document.querySelector('[data-action="toggle-focus"]'); if (btn) { btn.click(); e.preventDefault(); } }
+    else if (e.key === "n" || e.key === "N") { const btn = document.querySelector('.chapter-nav a[data-chapter-nav="next"]'); if (btn) { btn.click(); e.preventDefault(); } }
+    else if (e.key === "p" || e.key === "P") { const btn = document.querySelector('.chapter-nav a[data-chapter-nav="prev"]'); if (btn) { btn.click(); e.preventDefault(); } }
+    else if (e.key === "/") { const inp = document.getElementById("reader-search"); if (inp) { inp.focus(); e.preventDefault(); } }
   });
 
+  // Command palette (Ctrl/Cmd+K)
+  function openCmdPalette() {
+    const pal = document.getElementById("cmd-palette");
+    if (!pal) return;
+    pal.hidden = false;
+    const input = document.getElementById("cmd-palette-input");
+    if (input) { input.value = ""; input.focus(); }
+    renderCmdPalette("", 0);
+  }
+  function closeCmdPalette() {
+    const pal = document.getElementById("cmd-palette");
+    if (pal) pal.hidden = true;
+  }
+  function renderCmdPalette(q, activeIdx) {
+    const list = document.getElementById("cmd-palette-list");
+    if (!list) return;
+    const navItems = [
+      { label: "Home", hint: "#/home", action: () => { location.hash = "#/home"; } },
+      { label: "Browse", hint: "#/browse", action: () => { location.hash = "#/browse"; } },
+      { label: "Library", hint: "#/library", action: () => { location.hash = "#/library"; } },
+      { label: "Stats", hint: "#/stats", action: () => { location.hash = "#/stats"; } },
+      { label: "Year in Review", hint: "#/year", action: () => { location.hash = "#/year"; } },
+      { label: "Account", hint: "#/signin", action: () => { location.hash = "#/signin"; } },
+      { label: "Ask Inkwell (AI)", hint: "#/ask", action: () => { location.hash = "#/ask"; } },
+      { label: "Education & reference books", hint: "#/education", action: () => { location.hash = "#/education"; } },
+      { label: "Friends", hint: "#/friends", action: () => { location.hash = "#/friends"; } },
+      { label: "My data", hint: "#/analytics", action: () => { location.hash = "#/analytics"; } },
+      { label: "Feedback", hint: "#/feedback", action: () => { location.hash = "#/feedback"; } },
+      { label: "Settings", hint: "#/settings", action: () => { location.hash = "#/settings"; } },
+    ];
+    const ql = q.trim().toLowerCase();
+    let items = navItems.filter((it) => !ql || it.label.toLowerCase().indexOf(ql) >= 0);
+    // No page name matched: offer a full catalog search for what was typed.
+    if (!items.length && ql) {
+      items = [{ label: "Search for “" + q.trim() + "”", hint: "#/search", action: () => { location.hash = "#/search?q=" + encodeURIComponent(q.trim()); } }];
+    }
+    // Search titles/authors if query is long enough
+    if (ql.length >= 2) {
+      const matches = allStories().filter((s) => {
+        const hay = (s.title + " " + (s.author && s.author.name || "") + " " + (s.tags || []).join(" ") + " " + (s.genre || "")).toLowerCase();
+        return hay.indexOf(ql) >= 0;
+      }).slice(0, 8);
+      matches.forEach((s) => {
+        items.push({ label: s.title, hint: s.author && s.author.name || "", action: () => { location.hash = "#/story/" + s.id; } });
+      });
+    }
+    list.innerHTML = items.map((it, i) =>
+      `<li class="${i === activeIdx ? "active" : ""}" data-idx="${i}">${esc(it.label)}<span class="cmd-hint">${esc(it.hint)}</span></li>`
+    ).join("") || `<li class="muted">No results</li>`;
+    list.__cmdItems = items;
+  }
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
       e.preventDefault();
-      const input = document.querySelector(".header-search input, #browse-form input");
-      if (input) { input.focus(); input.select(); }
+      const pal = document.getElementById("cmd-palette");
+      if (pal && !pal.hidden) closeCmdPalette(); else openCmdPalette();
     }
   });
+  document.addEventListener("click", (e) => {
+    const pal = document.getElementById("cmd-palette");
+    if (!pal || pal.hidden) return;
+    if (e.target && (e.target.classList.contains("cmd-palette-backdrop") || e.target.id === "cmd-palette")) closeCmdPalette();
+  });
+  document.addEventListener("input", (e) => {
+    const input = e.target;
+    if (!input || input.id !== "cmd-palette-input") return;
+    renderCmdPalette(input.value, 0);
+  });
+  document.addEventListener("keydown", (e) => {
+    const pal = document.getElementById("cmd-palette");
+    if (!pal || pal.hidden) return;
+    const input = document.getElementById("cmd-palette-input");
+    const list = document.getElementById("cmd-palette-list");
+    const items = (list && list.__cmdItems) || [];
+    if (e.key === "Escape") { e.preventDefault(); closeCmdPalette(); return; }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const cur = list.querySelector("li.active");
+      let idx = cur ? Number(cur.dataset.idx) + 1 : 0;
+      if (idx >= items.length) idx = 0;
+      renderCmdPalette(input.value, idx);
+      const el = list.querySelector('li[data-idx="' + idx + '"]');
+      if (el) el.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const cur = list.querySelector("li.active");
+      let idx = cur ? Number(cur.dataset.idx) - 1 : items.length - 1;
+      if (idx < 0) idx = items.length - 1;
+      renderCmdPalette(input.value, idx);
+      const el = list.querySelector('li[data-idx="' + idx + '"]');
+      if (el) el.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const cur = list.querySelector("li.active");
+      const idx = cur ? Number(cur.dataset.idx) : 0;
+      const item = items[idx];
+      if (item && item.action) { closeCmdPalette(); item.action(); }
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const li = e.target && e.target.closest ? e.target.closest("#cmd-palette-list li") : null;
+    if (!li) return;
+    const pal = document.getElementById("cmd-palette");
+    if (!pal || pal.hidden) return;
+    const idx = Number(li.dataset.idx);
+    const list = document.getElementById("cmd-palette-list");
+    const items = (list && list.__cmdItems) || [];
+    const item = items[idx];
+    if (item && item.action) { closeCmdPalette(); item.action(); }
+  });
 
-  // Close reader dropdown on outside click / Escape
+  // Close reader dropdown on outside click / Escape, and after a menu item is used.
   document.addEventListener("click", (e) => {
     document.querySelectorAll(".reader-dropdown-menu").forEach((m) => {
       if (m.hidden) return;
       const dd = m.closest(".reader-dropdown");
+      const item = e.target && e.target.closest ? e.target.closest(".reader-dropdown-menu button, .reader-dropdown-menu [data-action]") : null;
+      if (item && m.contains(item)) {
+        m.hidden = true;
+        const btn = dd ? dd.querySelector('[data-action="toggle-reader-menu"]') : null;
+        if (btn) btn.setAttribute("aria-expanded", "false");
+        return;
+      }
       if (dd && dd.contains(e.target)) return;
       m.hidden = true;
       const btn = dd ? dd.querySelector('[data-action="toggle-reader-menu"]') : null;
       if (btn) btn.setAttribute("aria-expanded", "false");
     });
+  });
+  document.addEventListener("click", (e) => {
+    ["highlights-panel", "read-aloud-panel"].forEach((id) => {
+      const panel = document.getElementById(id);
+      if (!panel || panel.hidden) return;
+      const action = id === "highlights-panel" ? "toggle-highlights" : "toggle-read-aloud";
+      const btn = document.querySelector('[data-action="' + action + '"]');
+      if (e.target && ((btn && btn.contains(e.target)) || panel.contains(e.target))) return;
+      panel.hidden = true;
+    });
+  });
+  document.addEventListener("click", (e) => {
+    const panel = document.getElementById("reader-options");
+    if (!panel || panel.hidden) return;
+    const btn = document.getElementById("options-btn");
+    if (e.target && ((btn && btn.contains(e.target)) || panel.contains(e.target))) return;
+    panel.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -5232,14 +7499,70 @@
   });
 
   // Search autocomplete (header)
+  // Reader find-in-chapter keyboard shortcuts.
+  document.addEventListener("keydown", (e) => {
+    const inp = document.getElementById("reader-search");
+    if (!inp || document.activeElement !== inp) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const btn = document.querySelector('[data-action="' + (e.shiftKey ? "search-prev" : "search-next") + '"]');
+      if (btn) btn.click();
+    } else if (e.key === "Escape") {
+      inp.value = "";
+      const btn = document.querySelector('[data-action="search-clear"]');
+      if (btn) btn.click();
+      inp.blur();
+    }
+  });
   document.addEventListener("input", (e) => {
     const input = e.target;
     if (!input || input.name !== "q" || !input.closest || !input.closest(".header-search")) return;
-    showSearchAutocomplete(input);
+    if (window.__acTimer) clearTimeout(window.__acTimer);
+    window.__acTimer = setTimeout(() => showSearchAutocomplete(input), 120);
   });
   document.addEventListener("focusin", (e) => {
     const input = e.target;
     if (input && input.name === "q" && input.closest && input.closest(".header-search")) showSearchAutocomplete(input);
+  });
+  document.addEventListener("focusin", (e) => {
+    const inp = e.target;
+    if (inp && inp.name === "text" && inp.closest && inp.closest("#friends-chat-form")) {
+      setTimeout(() => { try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300);
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const ac = document.getElementById("search-ac");
+    if (!ac) return;
+    if (e.target && (e.target.closest && e.target.closest(".header-search"))) return;
+    ac.remove();
+  });
+  document.addEventListener("click", (e) => {
+    const panel = document.getElementById("site-theme-panel");
+    if (!panel || panel.hidden) return;
+    const btn = document.getElementById("site-theme-btn");
+    if (e.target && ((btn && btn.contains(e.target)) || panel.contains(e.target))) return;
+    panel.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  });
+  document.addEventListener("click", (e) => {
+    const panel = document.getElementById("notif-panel");
+    if (!panel || panel.hidden) return;
+    const bell = document.getElementById("notif-bell");
+    if (e.target && ((bell && bell.contains(e.target)) || panel.contains(e.target))) return;
+    panel.hidden = true;
+  });
+  document.addEventListener("click", (e) => {
+    const panel = document.getElementById("ai-chat-panel");
+    if (!panel || panel.hidden) return;
+    if (panel.classList.contains("ai-chat-page")) return;
+    const fab = document.getElementById("ai-chat-fab");
+    if (e.target && ((fab && fab.contains(e.target)) || panel.contains(e.target))) return;
+    panel.hidden = true;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const panel = document.getElementById("ai-chat-panel");
+    if (panel && !panel.hidden && !panel.classList.contains("ai-chat-page")) { panel.hidden = true; e.preventDefault(); }
   });
   document.addEventListener("keydown", (e) => {
     const input = e.target;
@@ -5294,35 +7617,1013 @@
   });
 
   applySiteTheme();
+  applySiteMode();
   window.addEventListener("offline", () => toast("You are offline. Downloaded books still work."));
   window.addEventListener("online", () => toast("Back online."));
+  // Reader auto-hide chrome: hide bar after 3s idle; tap/move reveals.
+  (function setupReaderAutoHide() {
+    let timer = null;
+    function reveal() {
+      const r = document.querySelector(".reader");
+      if (r) r.classList.remove("chromes-hidden");
+      if (timer) clearTimeout(timer);
+      if (document.body.classList.contains("in-reader")) {
+        timer = setTimeout(() => {
+          const rr = document.querySelector(".reader");
+          if (rr && document.body.classList.contains("in-reader")) rr.classList.add("chromes-hidden");
+        }, 3000);
+      }
+    }
+    function resetTimer() { reveal(); }
+    ["mousemove", "touchstart", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    document.addEventListener("click", (e) => {
+      const r = document.querySelector(".reader");
+      if (r && r.classList.contains("chromes-hidden") && e.target.closest(".reader")) {
+        r.classList.remove("chromes-hidden");
+        resetTimer();
+      }
+    });
+    // Re-arm on route change.
+    window.addEventListener("hashchange", () => { setTimeout(reveal, 50); });
+  })();
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js?v=104").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=217").catch(() => {});
   }
-  // PWA install prompt
+  // PWA install prompt (Android/Chrome/Edge) plus a clear iOS Safari hint.
+  function showInstallButtons(show) {
+    ["nav-install-btn", "footer-install-btn"].forEach((bid) => { const b = document.getElementById(bid); if (b) b.hidden = !show; });
+  }
+  function isStandaloneApp() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  }
   let deferredInstall = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstall = e;
-    const f = document.querySelector(".site-footer .footer-inner");
-    if (f && !document.getElementById("install-app-btn")) {
-      const b = document.createElement("button");
-      b.id = "install-app-btn";
-      b.type = "button";
-      b.className = "btn btn-ghost btn-sm";
-      b.textContent = "Install app";
-      b.style.marginLeft = "12px";
-      b.addEventListener("click", async () => {
-        if (!deferredInstall) return;
-        deferredInstall.prompt();
-        await deferredInstall.userChoice;
-        deferredInstall = null;
-        b.remove();
-      });
-      f.appendChild(b);
-    }
+    showInstallButtons(true);
   });
+  window.addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    showInstallButtons(false);
+    toast("InkWell app installed");
+  });
+  const iosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isStandaloneApp() && iosDevice) showInstallButtons(true);
+  window.__deferredDone = false;
   if (!location.hash) location.hash = "#/home";
   render();
-  try { if (!localStorage.getItem("inkwell:tourSeen")) setTimeout(showTour, 1200); } catch (e) {}
+  // Load the large book batches after first paint, then refresh the current page.
+  window.__deferredDone = false;
+  const DEFERRED_DATA = [
+    { src: "js/data-catalog-0.js", key: "CATALOG_BOOKS_0" },
+    { src: "js/data-catalog-1.js", key: "CATALOG_BOOKS_1" },
+    { src: "js/data-catalog-2.js", key: "CATALOG_BOOKS_2" },
+    { src: "js/data-catalog-3.js", key: "CATALOG_BOOKS_3" },
+    { src: "js/data-catalog-4.js", key: "CATALOG_BOOKS_4" },
+    { src: "js/data-catalog-5.js", key: "CATALOG_BOOKS_5" },
+    { src: "js/data-catalog-6.js", key: "CATALOG_BOOKS_6" },
+    { src: "js/data-catalog-7.js", key: "CATALOG_BOOKS_7" },
+    { src: "js/data-catalog-8.js", key: "CATALOG_BOOKS_8" },
+    { src: "js/data-catalog-9.js", key: "CATALOG_BOOKS_9" },
+    { src: "js/data-catalog-10.js", key: "CATALOG_BOOKS_10" },
+    { src: "js/data-catalog-11.js", key: "CATALOG_BOOKS_11" },
+    { src: "js/data-catalog-12.js", key: "CATALOG_BOOKS_12" },
+    { src: "js/data-catalog-13.js", key: "CATALOG_BOOKS_13" },
+    { src: "js/data-catalog-14.js", key: "CATALOG_BOOKS_14" },
+    { src: "js/data-catalog-15.js", key: "CATALOG_BOOKS_15" },
+    { src: "js/data-catalog-16.js", key: "CATALOG_BOOKS_16" },
+    { src: "js/data-catalog-17.js", key: "CATALOG_BOOKS_17" },
+    { src: "js/data-catalog-18.js", key: "CATALOG_BOOKS_18" },
+    { src: "js/data-catalog-19.js", key: "CATALOG_BOOKS_19" },
+    { src: "js/data-catalog-20.js", key: "CATALOG_BOOKS_20" },
+    { src: "js/data-catalog-21.js", key: "CATALOG_BOOKS_21" },
+    { src: "js/data-catalog-OL-30.js", key: "CATALOG_BOOKS_OL_30" },
+    { src: "js/data-catalog-OL-31.js", key: "CATALOG_BOOKS_OL_31" },
+    { src: "js/data-catalog-OL-32.js", key: "CATALOG_BOOKS_OL_32" },
+    { src: "js/data-catalog-OL-33.js", key: "CATALOG_BOOKS_OL_33" },
+    { src: "js/data-catalog-OL-34.js", key: "CATALOG_BOOKS_OL_34" },
+    { src: "js/data-catalog-OL-35.js", key: "CATALOG_BOOKS_OL_35" },
+    { src: "js/data-catalog-OL-36.js", key: "CATALOG_BOOKS_OL_36" },
+    { src: "js/data-catalog-OL-37.js", key: "CATALOG_BOOKS_OL_37" },
+    { src: "js/data-catalog-OL-38.js", key: "CATALOG_BOOKS_OL_38" },
+    { src: "js/data-catalog-OL-39.js", key: "CATALOG_BOOKS_OL_39" },
+    { src: "js/data-catalog-OL-40.js", key: "CATALOG_BOOKS_OL_40" },
+    { src: "js/data-catalog-OL-41.js", key: "CATALOG_BOOKS_OL_41" },
+    { src: "js/data-catalog-OL-42.js", key: "CATALOG_BOOKS_OL_42" },
+    { src: "js/data-catalog-OL-43.js", key: "CATALOG_BOOKS_OL_43" },
+    { src: "js/data-catalog-OL-44.js", key: "CATALOG_BOOKS_OL_44" },
+    { src: "js/data-catalog-OL-45.js", key: "CATALOG_BOOKS_OL_45" },
+    { src: "js/data-catalog-OL-46.js", key: "CATALOG_BOOKS_OL_46" },
+    { src: "js/data-catalog-OL-47.js", key: "CATALOG_BOOKS_OL_47" },
+    { src: "js/data-catalog-OL-48.js", key: "CATALOG_BOOKS_OL_48" },
+    { src: "js/data-catalog-OL-49.js", key: "CATALOG_BOOKS_OL_49" },
+    { src: "js/data-catalog-OL-50.js", key: "CATALOG_BOOKS_OL_50" },
+    { src: "js/data-catalog-OL-51.js", key: "CATALOG_BOOKS_OL_51" },
+    { src: "js/data-catalog-OL-52.js", key: "CATALOG_BOOKS_OL_52" },
+    { src: "js/data-catalog-OL-53.js", key: "CATALOG_BOOKS_OL_53" },
+    { src: "js/data-catalog-OL-54.js", key: "CATALOG_BOOKS_OL_54" }
+  ];
+  // Extra 120k books (Internet Archive + Gutenberg) stay off the phone until the
+  // reader asks for them on the Browse page.
+  const GENRE_FILES = { "Dark Romance": "DRM", "Humor": "HUM", "Teen Fiction": "TEE", "Thriller": "THR", "Horror": "HOR", "Mystery": "MYS", "Fantasy": "FAN", "Historical Fiction": "HIS", "Psychological Thriller": "PST", "Gaming": "GAM", "Stocks & Money": "STK", "Daily Life": "DAY" };
+  const GENRE_COUNTS = { DRM: 3, HUM: 4, TEE: 3, THR: 4, HOR: 4, MYS: 1, FAN: 1, HIS: 2, PST: 3, GAM: 6, STK: 4, DAY: 4 };
+  window.__genreFiles = GENRE_FILES;
+  const __genreItems = {};
+  Object.keys(GENRE_FILES).forEach((g) => {
+    const p = GENRE_FILES[g];
+    __genreItems[g] = [];
+    for (let n = 1; n <= GENRE_COUNTS[p]; n++) __genreItems[g].push({ src: "js/data-catalog-" + p + "-" + n + ".js", key: "CATALOG_BOOKS_" + p + "_" + n });
+  });
+  const EXTRA_DATA = [];
+  // New genre books come first, so "Load more books" adds them first.
+  Object.keys(__genreItems).forEach((g) => __genreItems[g].forEach((i) => EXTRA_DATA.push(i)));
+  for (let __ia = 1; __ia <= 33; __ia++) EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + __ia + ".js", key: "CATALOG_BOOKS_IA2_" + __ia });
+  for (let __pg = 1; __pg <= 16; __pg++) EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + __pg + ".js", key: "CATALOG_BOOKS_PG2_" + __pg });
+  for (let __edu = 1; __edu <= 11; __edu++) EXTRA_DATA.push({ src: "js/data-catalog-EDU-" + __edu + ".js", key: "CATALOG_BOOKS_EDU_" + __edu });
+  for (let __edu2 = 100; __edu2 <= 112; __edu2++) EXTRA_DATA.push({ src: "js/data-catalog-EDU-" + __edu2 + ".js", key: "CATALOG_BOOKS_EDU_" + __edu2 });
+  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false, eduLoading: false };
+  window.__genrePending = function (g) { const l = __genreItems[g]; return !!(l && l.some((i) => !i.__loaded)); };
+  function loadItems(items, onAllDone) {
+    let left = items.length, finished = false;
+    if (!left) { if (onAllDone) onAllDone(); return; }
+    const one = () => {
+      if (--left > 0 || finished) return;
+      finished = true;
+      window.__catalogInfo.extraLoaded = EXTRA_DATA.filter((i) => i.__loaded).length;
+      if (onAllDone) onAllDone();
+    };
+    items.forEach((item) => {
+      item.__loaded = true;
+      if (Array.isArray(window[item.key])) { ingestStories(window[item.key]); one(); return; }
+      const sc = document.createElement("script");
+      sc.src = item.src + "?v=" + ASSET_VERSION;
+      sc.async = true;
+      sc.onload = () => { ingestStories(window[item.key]); one(); };
+      sc.onerror = () => { one(); };
+      document.head.appendChild(sc);
+    });
+  }
+  // Load extra batches only when asked (Browse page button).
+  function loadExtraBooks(count, cb) {
+    const info = window.__catalogInfo;
+    if (!info || info.loading || info.eduLoading) return;
+    const batch = EXTRA_DATA.filter((i) => !i.__loaded).slice(0, count || 2);
+    if (!batch.length) { if (cb) cb(); return; }
+    info.loading = true;
+    loadItems(batch, () => {
+      info.loading = false;
+      window.__deferredDone = true;
+      if (cb) cb(); else refreshAfterDeferred(true);
+    });
+  }
+  window.__loadMoreBooks = loadExtraBooks;
+  // Load one genre's books the first time the reader opens that category.
+  const __genreLoading = {};
+  function ensureGenreLoaded(genre, cb) {
+    const list = __genreItems[genre];
+    const info = window.__catalogInfo;
+    if (!list || !info) { if (cb) cb(); return; }
+    const batch = list.filter((i) => !i.__loaded);
+    if (!batch.length) { if (cb) cb(); return; }
+    if (__genreLoading[genre]) return;
+    __genreLoading[genre] = true;
+    loadItems(batch, () => {
+      delete __genreLoading[genre];
+      window.__deferredDone = true;
+      if (cb) cb(); else refreshAfterDeferred(true);
+    });
+  }
+  window.__loadGenre = ensureGenreLoaded;
+  // Education books load by themselves when the Study section opens.
+  function ensureEducationLoaded(cb) {
+    const info = window.__catalogInfo;
+    if (!info) return;
+    const batch = EXTRA_DATA.filter((i) => /^js\/data-catalog-EDU-/.test(i.src) && !i.__loaded);
+    if (!batch.length) { info.eduLoading = false; info.eduLoadedOnce = true; if (cb) cb(); return; }
+    if (info.eduLoading) return;
+    info.eduLoading = true;
+    loadItems(batch, () => {
+      info.eduLoading = false;
+      info.eduLoadedOnce = true;
+      window.__deferredDone = true;
+      if (cb) cb(); else refreshAfterDeferred(true);
+    });
+  }
+  window.__loadEducation = ensureEducationLoaded;
+  let __refreshTimer = null;
+  function refreshAfterDeferred(immediate) {
+    if (__refreshTimer) { clearTimeout(__refreshTimer); __refreshTimer = null; }
+    const run = () => {
+      const p = (parseHash().parts[0] || "home");
+      if (p === "read") {
+        if (!document.querySelector(".reader")) { skipScrollReset = true; render(); }
+        return;
+      }
+      if (p === "story") {
+        if (!window.__deferredDone || document.querySelector(".notfound")) { skipScrollReset = true; render(); }
+        return;
+      }
+      if (["home", "browse", "library", "stats", "year", "education", "study"].includes(p)) {
+        skipScrollReset = true;
+        render();
+      }
+    };
+    const safeRun = () => { if (!document.hidden) run(); };
+    if (immediate) safeRun();
+    else __refreshTimer = setTimeout(safeRun, 900);
+  }
+  // Load deferred book batches with limited concurrency for smoother, faster loads.
+  let __deferredCursor = 0;
+  let __deferredInFlight = 0;
+  const __DEFERRED_CONCURRENCY = 8;
+  let __deferredFinished = false;
+  function pumpDeferred() {
+    while (__deferredInFlight < __DEFERRED_CONCURRENCY && __deferredCursor < DEFERRED_DATA.length) {
+      const idx = __deferredCursor++;
+      const item = DEFERRED_DATA[idx];
+      __deferredInFlight++;
+      if (Array.isArray(window[item.key])) {
+        if (ingestStories(window[item.key])) refreshAfterDeferred();
+        __deferredInFlight--;
+        if (__deferredCursor >= DEFERRED_DATA.length && __deferredInFlight === 0 && !__deferredFinished) {
+          __deferredFinished = true;
+          window.__deferredDone = true;
+          refreshAfterDeferred(true);
+        }
+        continue;
+      }
+      const sc = document.createElement("script");
+      sc.src = item.src + "?v=" + ASSET_VERSION;
+      sc.async = true;
+      sc.onload = () => {
+        if (ingestStories(window[item.key])) refreshAfterDeferred();
+        __deferredInFlight--;
+        if (__deferredCursor >= DEFERRED_DATA.length && __deferredInFlight === 0 && !__deferredFinished) {
+          __deferredFinished = true;
+          window.__deferredDone = true;
+          refreshAfterDeferred(true);
+        } else {
+          // Yield to the browser between batches so pages stay smooth on slower devices.
+          setTimeout(pumpDeferred, 40);
+        }
+      };
+      sc.onerror = () => {
+        // Missing/blocked batch: skip it at once so it never stalls the rest.
+        __deferredInFlight--;
+        if (__deferredCursor >= DEFERRED_DATA.length && __deferredInFlight === 0 && !__deferredFinished) {
+          __deferredFinished = true;
+          window.__deferredDone = true;
+          refreshAfterDeferred(true);
+        } else {
+          setTimeout(pumpDeferred, 20);
+        }
+      };
+      document.head.appendChild(sc);
+    }
+  }
+  // AI chat widget logic.
+  (function setupAiChat() {
+    const fab = document.getElementById("ai-chat-fab");
+    const panel = document.getElementById("ai-chat-panel");
+    if (!fab || !panel) return;
+    const log = document.getElementById("ai-chat-log");
+    const form = document.getElementById("ai-chat-form");
+    const history = [];
+    let lastPicks = [], lastPool = [], lastBook = null;
+    // Unsupervised preference learning from behavior and chat.
+    const PREF_KEY = "inkwell-ai-prefs";
+    function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; } }
+    function savePrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) {} }
+    function bumpPref(kind, key, delta) {
+      if (!key) return;
+      const p = loadPrefs();
+      p[kind] = p[kind] || {};
+      p[kind][key] = (p[kind][key] || 0) + (delta || 1);
+      savePrefs(p);
+    }
+    function topKeys(kind, n) {
+      const p = loadPrefs();
+      const o = p[kind] || {};
+      return Object.keys(o).sort((a, b) => (o[b] || 0) - (o[a] || 0)).slice(0, n || 3);
+    }
+    const savedMsgs = JSON.parse(localStorage.getItem("inkwell-ai-chat") || "[]");
+    // Restore conversation context so the AI remembers earlier turns.
+    savedMsgs.slice(-14).forEach((m) => history.push({ role: m.who === "bot" ? "assistant" : "user", content: String(m.text || "") }));
+    function persistChat() {
+      const items = Array.from(log.querySelectorAll(".ai-chat-msg")).map((d) => ({ who: d.classList.contains("bot") ? "bot" : "user", text: d.dataset.raw || d.textContent }));
+      try { localStorage.setItem("inkwell-ai-chat", JSON.stringify(items.slice(-40))); } catch (e) {}
+    }
+    function escMd(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function renderMd(text) {
+      let t = escMd(text);
+      // bold **text**
+      t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      // italic *text*
+      t = t.replace(/(^|\s)\*(?!\s)([^*]+?)\*(?=\s|$)/g, "$1<em>$2</em>");
+      // images ![alt](url)
+      t = t.replace(/!\[([^\]]*)\]\((https?:[^)]+)\)/g, (m, alt, url) => "<img src=\"" + url + "\" alt=\"" + alt + "\" loading=\"lazy\" style=\"max-width:100%;border-radius:12px;margin-top:6px;display:block\" onerror=\"this.style.display='none'\">" );
+      // links [label](url) — only safe schemes
+      t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) => {
+        url = String(url).trim();
+        if (/^(https?:|#\/)/.test(url)) return "<a href=\"" + url + "\" target=\"_blank\" rel=\"noopener\">" + label + "</a>";
+        return label;
+      });
+      // newlines
+      t = t.replace(/\n/g, "<br>");
+      return t;
+    }
+    function addMsg(text, who) {
+      const div = document.createElement("div");
+      div.className = "ai-chat-msg " + who;
+      div.dataset.raw = String(text == null ? "" : text);
+      if (who === "bot") div.innerHTML = renderMd(text);
+      else div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      persistChat();
+      return div;
+    }
+    // Restore previous conversation.
+    if (savedMsgs.length) {
+      savedMsgs.forEach((m) => addMsg(m.text, m.who));
+    }
+    const cancelBtn = document.getElementById("ai-chat-cancel");
+    if (cancelBtn) cancelBtn.addEventListener("click", () => { if (aiAbort) aiAbort.abort(); });
+    fab.addEventListener("click", () => { if ((parseHash().parts[0] || "") !== "ask") go("#/ask"); panel.hidden = false; setTimeout(() => { const inp = form.querySelector('input[name="q"]'); if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} } }, 50); if (!panel.hidden && !log.childElementCount) { addMsg("Hi! I'm Inkwell's book assistant. I know about every book here. Ask me to recommend a book, find an author, or suggest something for your mood.", "bot"); const chips = document.createElement("div"); chips.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;padding:4px 0"; ["Recommend a mystery", "Short books for beginners", "Books like Dracula", "Top authors", "Romance picks", "Something funny"].forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.style.cssText = "padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px;cursor:pointer"; b.addEventListener("click", () => { const inp = form.querySelector('input[name="q"]'); inp.value = c; form.requestSubmit(); }); chips.appendChild(b); }); log.appendChild(chips); log.scrollTop = log.scrollHeight; } });
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-action='close-ai-chat']");
+      if (t) { if ((parseHash().parts[0] || "") === "ask") go("#/home"); else panel.hidden = true; }
+      const c = e.target.closest("[data-action='clear-ai-chat']");
+      if (c) { log.innerHTML = ""; try { localStorage.removeItem("inkwell-ai-chat"); } catch (e) {} history.length = 0; addMsg("Chat cleared. Ask me anything about books.", "bot"); }
+    });
+    log.addEventListener("click", (e) => {
+      const a = e.target.closest("a");
+      if (a && a.getAttribute("href") && a.getAttribute("href").indexOf("#/story/") === 0) {
+        setTimeout(() => { panel.hidden = true; }, 100);
+      }
+    });
+    // Build a focused catalog context for a question.
+    function catalogContext(q) {
+      const stories = allStories();
+      const total = stories.length;
+      const genres = {};
+      stories.forEach((s) => { const g = s.genre || "Other"; genres[g] = (genres[g] || 0) + 1; });
+      const genreList = Object.keys(genres).sort((a,b) => genres[b]-genres[a]).slice(0, 8).map((g) => g + " (" + genres[g] + ")").join(", ");
+      const ql = q.toLowerCase();
+      const words = ql.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+      const matches = stories.filter((s) => {
+        const t = (s.title || "").toLowerCase();
+        const a = (s.author && s.author.name ? s.author.name : "").toLowerCase();
+        const g = (s.genre || "").toLowerCase();
+        const d = (s.desc || "").toLowerCase();
+        return words.some((w) => t.includes(w) || a.includes(w) || g.includes(w) || d.includes(w));
+      }).slice(0, 20).map((s) => s.title + " by " + (s.author && s.author.name ? s.author.name : "Unknown") + " [" + (s.genre || "") + "]" + (s.desc ? " - " + String(s.desc).slice(0, 150) : ""));
+      const topAuthors = {};
+      stories.forEach((s) => { const a = s.author && s.author.name ? s.author.name : ""; if (a) topAuthors[a] = (topAuthors[a] || 0) + 1; });
+      const authorList = Object.keys(topAuthors).sort((a,b) => topAuthors[b]-topAuthors[a]).slice(0, 8).join(", ");
+      // A small rotating sample so the bot can suggest variety.
+      const sample = stories.slice(Math.floor(Math.random() * Math.max(1, stories.length - 6)), Math.floor(Math.random() * Math.max(1, stories.length - 6)) + 6).slice(0, 6).map((s) => s.title + " by " + (s.author && s.author.name ? s.author.name : "Unknown"));
+      return "Library has " + total + " books. Genres: " + genreList + ". Top authors: " + authorList + ".\nRelevant books:\n" + (matches.length ? matches.join("\n") : "(none matched; use general knowledge)") + "\nOther books you could suggest: " + sample.join(", ");
+    }
+    // Catalog-grounded answers. Every title comes from the real library.
+    function aiStories() {
+      return (typeof allStories === "function" ? allStories() : []).filter((s) => s && s.id && s.title && !s.mine);
+    }
+    function aiAuthor(s) { return (s.author && s.author.name) ? s.author.name : "Unknown"; }
+    function aiCurrentBook() {
+      try {
+        const p = parseHash();
+        if (p.parts[0] === "read" || p.parts[0] === "story") return findStory(p.parts[1]) || null;
+      } catch (e) {}
+      return null;
+    }
+    function aiFindByTitle(stories, phrase) {
+      const p = String(phrase || "").trim().toLowerCase().replace(/^["'“]+|["'”?.!]+$/g, "");
+      if (!p) return null;
+      // Try exact match first (case-insensitive, trimmed).
+      let hit = stories.find((s) => String(s.title || "").trim().toLowerCase() === p);
+      if (hit) return hit;
+      // Try matching the first word/phrase if p has extra words (e.g. "dracula by bram stoker").
+      const words = p.split(/\s+/).filter(Boolean);
+      if (words.length > 1) {
+        for (let len = words.length; len >= 1; len--) {
+          const sub = words.slice(0, len).join(" ");
+          hit = stories.find((s) => String(s.title || "").trim().toLowerCase() === sub);
+          if (hit) return hit;
+        }
+      }
+      // Try startsWith match.
+      hit = stories.find((s) => String(s.title || "").trim().toLowerCase().startsWith(p));
+      if (hit) return hit;
+      // Try includes match.
+      hit = stories.find((s) => String(s.title || "").trim().toLowerCase().includes(p));
+      if (hit) return hit;
+      const ws = p.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+      if (!ws.length) return null;
+      let best = null, bestScore = 0;
+      for (const s of stories) {
+        const t = String(s.title || "").toLowerCase();
+        const score = ws.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
+        if (score > bestScore) { best = s; bestScore = score; }
+      }
+      return bestScore >= Math.ceil(ws.length * 0.6) ? best : null;
+    }
+    function aiPick(list, n) {
+      const out = [];
+      for (const s of list) { if (out.length >= n) break; if (!out.some((x) => x.id === s.id)) out.push(s); }
+      return out;
+    }
+    function localAnswer(q) {
+      const stories = aiStories();
+      if (!stories.length) return { text: "The library is still loading. Please try again in a moment.", books: [] };
+      const ql = String(q || "").toLowerCase().trim();
+      const userName = (state.account && (state.account.name || state.account.username)) ? (state.account.name || state.account.username) : "";
+      const greet = userName ? ("Hi " + userName + "! ") : "Hi! ";
+      const cur = aiCurrentBook();
+      const say = (text, books) => {
+        const picks = aiPick(books || [], 4);
+        if (picks.length) { lastPicks = picks; lastBook = picks[0]; }
+        // Unsupervised learning: reinforce genres/authors we show.
+        picks.forEach((bk) => { if (bk.genre) bumpPref("genres", bk.genre, 0.5); const a = aiAuthor(bk); if (a) bumpPref("authors", a, 0.5); });
+        return { text, books: picks };
+      };
+      const line = (s, why) => "• " + s.title + " — " + aiAuthor(s) + (why ? " (" + why + ")" : "");
+
+      if (/\b(friend|friends|request|chat)\b/.test(ql) && /\b(how|what|where|work|works|send|add|accept|help|can|do)\b/.test(ql)) {
+        return say("Open Friends from the Account tab, or go to #/friends. Sign in with a confirmed email, then send a request by @username. When the other reader accepts, you can chat in Inkwell. Only you can see your own requests and chats.", []);
+      }
+      if (/\b(email|code|verif|verification|confirm|signup|sign in|account)\b/.test(ql) && /\b(email|code|verif|confirm|account|sign)\b/.test(ql)) {
+        return say("Create an account on the Sign up page with your email and a password. Inkwell sends a 6-digit code to your email. Enter the code to confirm your address, then you are signed in. Reading stays free without an account.", []);
+      }
+      if (/\b(help|what can you do)\b/.test(ql) && ql.length < 40) {
+        return say(greet + "I can find real books from the library. Ask for a genre, a mood, an author, \"books like …\", or just chat with me.", []);
+      }
+      // Friendly greetings
+      if (/^(hi|hello|hey|hiya|howdy|good (morning|afternoon|evening|night)|greetings)\b/.test(ql) && ql.length < 40) {
+        return say(greet + "I am Inkwell, your reading assistant. Ask me to find books, authors, or genres. What are you in the mood to read?", []);
+      }
+      // Chapter count for a specific book
+      if (/\bchapter/.test(ql)) {
+        const phrase = ql.replace(/how many chapters (does|do|has|have|in)?/g, "").replace(/chapters?/g, "").replace(/\b(does|do|has|have|in|the|a|an)\b/g, " ").trim();
+        let t = aiFindByTitle(stories, phrase);
+        if (!t && phrase) {
+          const w = phrase.split(/\s+/)[0];
+          if (w && w !== phrase) t = aiFindByTitle(stories, w);
+        }
+        if (t) return say(t.title + " by " + aiAuthor(t) + " has " + ((t.chapters || []).length || "an unknown number of") + " chapters.", [t]);
+      }
+
+      const likeM = /^i (?:like|love|enjoy|prefer)\b/.test(ql) ? null : ql.match(/(?:books? like|similar to|more like|same as|like)\s+(.{2,60})/);
+      if (likeM) {
+        let target = aiFindByTitle(stories, likeM[1]);
+        if (!target && /\b(this|it)\b/.test(likeM[1]) && cur) target = cur;
+        if (target) {
+          // Match by genre first, then also include books by the same author or with similar descriptions.
+          const sameGenre = stories.filter((s) => s.id !== target.id && s.genre && s.genre === target.genre && aiAuthor(s) !== aiAuthor(target));
+          const sameAuthor = stories.filter((s) => s.id !== target.id && aiAuthor(s) === aiAuthor(target) && s.id !== target.id);
+          const combined = sameGenre.concat(sameAuthor.filter((s) => !sameGenre.some((g) => g.id === s.id)));
+          const picks = aiPick(combined.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+          if (picks.length) return say("If you liked " + target.title + " by " + aiAuthor(target) + ", try these " + (target.genre || "") + " books:\n" + picks.map((s) => line(s)).join("\n"), picks);
+        }
+      }
+
+      const authors = {};
+      stories.forEach((s) => { const a = aiAuthor(s); if (a && a !== "Unknown") authors[a.toLowerCase()] = a; });
+      const authorHit = Object.keys(authors).filter((a) => a.length >= 4 && ql.includes(a)).sort((a, b) => b.length - a.length)[0];
+      if (authorHit && !/\b(like|similar)\b/.test(ql) && !/^who\s+(wrote|authored|is the author of)\b/.test(ql)) {
+        const picks = aiPick(stories.filter((s) => aiAuthor(s).toLowerCase() === authorHit).sort((a, b) => (b.reads || 0) - (a.reads || 0)), 5);
+        if (picks.length) return say("Books by " + authors[authorHit] + ":\n" + picks.map((s) => line(s, s.genre)).join("\n"), picks);
+      }
+
+      // Stats / counts (only when not asking about a specific book's chapters)
+      if (/\b(how many|count|total|number of)\b/.test(ql) && !/\bchapter/.test(ql)) {
+        const nBooks = stories.length;
+        const nGenres = new Set(stories.map((x) => x.genre).filter(Boolean)).size;
+        const nAuthors = new Set(stories.map((x) => aiAuthor(x)).filter((a) => a && a !== "Unknown")).size;
+        return say("The library holds " + nBooks.toLocaleString() + " stories across " + nGenres + " genres by " + nAuthors.toLocaleString() + " authors. All free to read.", []);
+      }
+      // List genres
+      if (/\b(list|show|all|what).*(genre)/.test(ql) || /\bgenres?\b/.test(ql) && /\b(list|show|all|what|which)\b/.test(ql)) {
+        const counts = {};
+        stories.forEach((x) => { if (x.genre) counts[x.genre] = (counts[x.genre] || 0) + 1; });
+        const lines = Object.keys(counts).sort().map((g) => g + " (" + counts[g] + ")").join(", ");
+        return say("Genres in the library: " + lines + ".", []);
+      }
+      // Top authors
+      if (/\b(top|most popular|best|leading)\b/.test(ql) && /\bauthor/.test(ql)) {
+        const m = {};
+        stories.forEach((x) => { const a = aiAuthor(x); if (!a || a === "Unknown") return; m[a] = (m[a] || 0) + (x.reads || 0); });
+        const top = Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 5);
+        return say("Top authors by reads:\n" + top.map((a, i) => (i + 1) + ". " + a).join("\n"), []);
+      }
+      // Longest / shortest
+      if (/\b(longest|shortest|longest book|shortest book)\b/.test(ql)) {
+        const byLen = stories.slice().sort((a, b) => ((a.chapters || []).length - (b.chapters || []).length));
+        const pick = /shortest/.test(ql) ? byLen[0] : byLen[byLen.length - 1];
+        if (pick) return say((/shortest/.test(ql) ? "Shortest" : "Longest") + " pick: " + pick.title + " by " + aiAuthor(pick) + " (" + (pick.chapters || []).length + " chapters).", [pick]);
+      }
+      // Random
+      if (/\brandom\b/.test(ql)) {
+        const r = stories[Math.floor(Math.random() * stories.length)];
+        return say("Here is a random pick: " + r.title + " by " + aiAuthor(r) + " (" + (r.genre || "") + ").", [r]);
+      }
+      // Who wrote
+      const whoM = ql.match(/who (wrote|authored|is the author of)\s+(.+)/);
+      if (whoM) {
+        let t = aiFindByTitle(stories, whoM[2]);
+        if (!t) {
+          // Try with just the first word/phrase in case of extra words.
+          const w = whoM[2].trim().split(/\s+/)[0];
+          if (w && w !== whoM[2].trim()) t = aiFindByTitle(stories, w);
+        }
+        if (t) return say(t.title + " was written by " + aiAuthor(t) + ".", [t]);
+      }
+      // Title info
+      const titleHit = aiFindByTitle(stories, ql.replace(/^(what is|tell me about|about|info on|describe)\s+/i, "").replace(/\s+about$/i, "").trim());
+      if (titleHit && /\b(about|describe|info|summary|plot|what is|genre|complete)\b/.test(ql)) {
+        const s = titleHit;
+        return say(s.title + " by " + aiAuthor(s) + " (" + (s.genre || "") + ", " + (s.complete ? "complete" : "in progress") + "). " + (s.desc || ""), [s]);
+      }
+
+      // Friendly small talk
+      if (/\b(how are you|how r u|how do you feel)\b/.test(ql)) {
+        return say(greet + "I am doing great, thanks for asking. I am here to help you find a good book. What mood are you in today?", []);
+      }
+      if (/\b(thank|thanks|thx|appreciate)\b/.test(ql)) {
+        return say("You are very welcome! Come back any time. I am always here to help you find your next read.", []);
+      }
+      if (/\b(bye|goodbye|good night|see you|later)\b/.test(ql)) {
+        return say("Goodbye! Happy reading. Come back soon.", []);
+      }
+      if (/\b(who are you|what are you|your name)\b/.test(ql)) {
+        return say("I am Inkwell, your reading friend. I know every book in this library and I love helping people find their next story.", []);
+      }
+      if (/\b(joke|funny|make me laugh)\b/.test(ql)) {
+        return say("Here is one: why did the book join the police? Because it wanted to go undercover. Want a funny book to match? Try the Humor genre.", []);
+      }
+      // Mood-based picks
+            if (/\b(sad|down|blue|depressed|lonely|unhappy|melancholy|gloomy)\b/.test(ql)) {
+        const pool = stories.filter((x) => /humor|comedy|romance|adventure|fantasy/i.test(x.genre || ""));
+        const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+        return say(greet + "I am sorry you feel that way. A warm story might help. Here are some uplifting picks:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      if (/\b(bored|nothing to read|boring)\b/.test(ql)) {
+        const picks = aiPick(stories.slice().sort(()=>Math.random()-0.5), 4);
+        return say(greet + "Let us fix that. Try one of these:\n" + picks.map((x)=>line(x,x.genre)).join("\n"), picks);
+      }
+      if (/\b(cant sleep|can't sleep|insomnia|night)\b/.test(ql)) {
+        const picks = aiPick(stories.filter((x)=>/short/i.test(x.desc||"") || (x.chapters||[]).length<=5).sort((a,b)=>(b.reads||0)-(a.reads||0)), 4);
+        return say(greet + "A short, calm story might help. Try these:\n" + (picks.length?picks.map((x)=>line(x,x.genre)).join("\n"):"a short story from the library."), picks);
+      }
+      // Greeting with name
+      if (/\b(hi|hello|hey)\b/.test(ql) && ql.length < 20) {
+        return say(greet + "What would you like to read today? Ask for a genre, an author, a mood, or \"books like …\".", []);
+      }
+
+      // Conversation memory: more / another / next
+      if (/\b(more|another|next|else|different)\b/.test(ql) && !/\b(books like|similar)\b/.test(ql)) {
+        const pool = stories.filter((x) => !(lastPicks || []).some((p) => p.id === x.id));
+        const picks = aiPick(pool.sort(() => Math.random() - 0.5), 4);
+        if (picks.length) return say("Here are a few more:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      // Tell me more about the last book
+      if (/\b(tell me more|more about|details|describe it|about it)\b/.test(ql) && lastBook) {
+        const s = lastBook;
+        return say(s.title + " by " + aiAuthor(s) + " (" + (s.genre || "") + ", " + (s.complete ? "complete" : "in progress") + "). " + (s.desc || "No description available.") + "\nRead it here: #/story/" + s.id, [s]);
+      }
+      // Shorter / longer
+      if (/\b(shorter|short)\b/.test(ql) && lastPicks && lastPicks.length) {
+        const picks = aiPick(lastPicks.filter((x) => (x.chapters || []).length <= 3).concat(stories.filter((x) => (x.chapters || []).length <= 3)).slice(0, 8), 4);
+        if (picks.length) return say("Here are shorter reads:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      if (/\b(longer|long)\b/.test(ql) && lastPicks && lastPicks.length) {
+        const picks = aiPick(stories.filter((x) => (x.chapters || []).length >= 20).sort((a, b) => (b.chapters || []).length - (a.chapters || []).length), 4);
+        if (picks.length) return say("Here are longer reads:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      // Yes / ok / sure
+      if (/^(yes|yeah|yep|ok|okay|sure|please|go ahead)$/i.test(ql.trim())) {
+        return say("Great! Here is another pick for you:\n" + (lastPicks && lastPicks[1] ? line(lastPicks[1], lastPicks[1].genre) : "Try asking for a genre or author."), lastPicks && lastPicks.length ? lastPicks.slice(1) : []);
+      }
+
+      // Explicit preference learning: "I like X", "I don't like X"
+      const likeMatch = ql.match(/\b(i (?:like|love|enjoy|prefer)|my favorite is|favorite)\s+(.+)/);
+      if (likeMatch) {
+        const term = likeMatch[2].trim();
+        const genresPresent = Array.from(new Set(stories.map((x) => x.genre).filter(Boolean)));
+        const matchedGenre = genresPresent.find((g) => term.includes(String(g).toLowerCase()) || String(g).toLowerCase().includes(term));
+        const matchedAuthor = Array.from(new Set(stories.map((x) => aiAuthor(x)).filter(Boolean))).find((a) => term.includes(String(a).toLowerCase()));
+        if (matchedGenre) { bumpPref("genres", matchedGenre, 2); return say("Got it! I will remember you like " + matchedGenre + ". Ask me \"recommend for me\" any time.", stories.filter((x) => x.genre === matchedGenre)); }
+        if (matchedAuthor) { bumpPref("authors", matchedAuthor, 2); return say("Got it! I will remember you like " + matchedAuthor + ". Ask me \"recommend for me\" any time.", stories.filter((x) => aiAuthor(x) === matchedAuthor)); }
+        return say("I will remember that. Try naming a genre (mystery, romance) or an author.", []);
+      }
+      const dislikeMatch = ql.match(/\b(i (?:don't|do not|dont) like|i hate|i dislike)\s+(.+)/);
+      if (dislikeMatch) {
+        const term = dislikeMatch[2].trim();
+        const genresPresent = Array.from(new Set(stories.map((x) => x.genre).filter(Boolean)));
+        const matchedGenre = genresPresent.find((g) => term.includes(String(g).toLowerCase()));
+        const matchedAuthor = Array.from(new Set(stories.map((x) => aiAuthor(x)).filter(Boolean))).find((a) => term.includes(String(a).toLowerCase()));
+        if (matchedGenre) { bumpPref("genres", matchedGenre, -2); return say("Okay, I will show you less " + matchedGenre + ".", []); }
+        if (matchedAuthor) { bumpPref("authors", matchedAuthor, -2); return say("Okay, I will show you less " + matchedAuthor + ".", []); }
+        return say("Noted. I will try to avoid that.", []);
+      }
+      // Personalized recommendation using learned prefs
+      if (/\b(recommend for me|for me|my taste|what should i read|suggest for me|pick for me|for my taste)\b/.test(ql)) {
+        const topG = topKeys("genres", 3);
+        const topA = topKeys("authors", 3);
+        const scored = stories.map((st) => {
+          let sc = (st.reads || 0) / 1e6;
+          if (topG.indexOf(st.genre) >= 0) sc += 5 - topG.indexOf(st.genre);
+          if (topA.indexOf(aiAuthor(st)) >= 0) sc += 5 - topA.indexOf(aiAuthor(st));
+          const p = loadPrefs();
+          if ((p.genres || {})[st.genre] < 0) sc -= 10;
+          if ((p.authors || {})[aiAuthor(st)] < 0) sc -= 10;
+          return { st, sc };
+        }).sort((a, b) => b.sc - a.sc);
+        const pool = scored.slice(0, 40).map((x) => x.st);
+        const picks = aiPick(pool.sort(() => Math.random() - 0.5), 4);
+        if (!topG.length && !topA.length) {
+          return say("I do not know your taste yet. Tell me what you like: \"I like mystery\" or \"I love Jane Austen\". Then ask again.", []);
+        }
+        const label = topG.length ? topG.join(", ") : "your favorites";
+        return say("Based on what I learned about you (" + label + "):\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      // Show learned profile
+      if (/\b(my profile|what do you know about me|my preferences|my likes)\b/.test(ql)) {
+        const topG = topKeys("genres", 5);
+        const topA = topKeys("authors", 5);
+        if (!topG.length && !topA.length) return say("I have not learned your taste yet. Tell me: \"I like mystery\" or \"I love Jane Austen\".", []);
+        return say("What I learned about you:\nGenres: " + (topG.join(", ") || "none") + "\nAuthors: " + (topA.join(", ") || "none"), []);
+      }
+      // Reset learning
+      if (/\b(forget (?:me|my taste|everything)|reset (?:profile|learning)|clear (?:profile|preferences))\b/.test(ql)) {
+        try { localStorage.removeItem(PREF_KEY); } catch (e) {}
+        return say("Done. I forgot your preferences. We can start fresh.", []);
+      }
+
+      // Surprise me
+      if (/\b(surprise me|surprise|random book|random pick)\b/.test(ql)) {
+        const r = stories[Math.floor(Math.random() * stories.length)];
+        return say(greet + "Here is a surprise pick: " + r.title + " by " + aiAuthor(r) + " (" + (r.genre || "") + "). Hope you enjoy it!", [r]);
+      }
+      // Popular / trending
+      if (/\b(popular|trending|most read|most popular|top books|best books)\b/.test(ql)) {
+        const top = stories.slice().sort((a, b) => (b.reads || 0) - (a.reads || 0)).slice(0, 5);
+        return say("Most popular reads in the library:\n" + top.map((s, i) => (i + 1) + ". " + line(s, s.genre)).join("\n"), top);
+      }
+      // Reading time for a title
+      const rtM = ql.match(/how long (?:to read|does it take|is)\s+(.+)/);
+      if (rtM) {
+        const t = aiFindByTitle(stories, rtM[1]);
+        if (t) {
+          const mins = Math.round(((t.chapters || []).length * 8) + 10);
+          const hrs = Math.floor(mins / 60);
+          const rem = mins % 60;
+          return say(t.title + " takes about " + (hrs ? hrs + " hr " : "") + rem + " min to read (" + (t.chapters || []).length + " chapters).", [t]);
+        }
+      }
+      // Moods
+      if (/\b(happy|cheerful|uplifting|joyful|feel good)\b/.test(ql)) {
+        const pool = stories.filter((x) => /humor|comedy|romance|adventure/i.test(x.genre || ""));
+        const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+        return say(greet + "Here are some feel-good picks:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      if (/\b(scared|scary|spooky|creepy|thrilling)\b/.test(ql)) {
+        const pool = stories.filter((x) => /horror|thriller|mystery|gothic/i.test(x.genre || ""));
+        const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+        return say(greet + "Here are some spooky picks:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      if (/\b(romantic|in love|love story)\b/.test(ql)) {
+        const pool = stories.filter((x) => /romance/i.test(x.genre || ""));
+        const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+        return say(greet + "Here are some romantic picks:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      if (/\b(adventurous|exciting|action)\b/.test(ql)) {
+        const pool = stories.filter((x) => /adventure|action|fantasy/i.test(x.genre || ""));
+        const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+        return say(greet + "Here are some adventurous picks:\n" + picks.map((x) => line(x, x.genre)).join("\n"), picks);
+      }
+      // More small talk
+      if (/\b(what'?s up|whats up|how'?s it going|how are things|good morning|good evening|good afternoon)\b/.test(ql)) {
+        return say(greet + "Not much, just reading. What can I find for you today?", []);
+      }
+      if (/\b(tell me a story|story time|tell a story)\b/.test(ql)) {
+        const r = stories[Math.floor(Math.random() * stories.length)];
+        return say("Once upon a time... there was a book called " + r.title + " by " + aiAuthor(r) + ". Want to read it? #/story/" + r.id, [r]);
+      }
+      if (/\b(are you (real|human|ai|a bot|robot))\b/.test(ql)) {
+        return say("I am Inkwell, your reading friend. I am not human, but I love books as much as you do.", []);
+      }
+      if (/\b(can you help|help me)\b/.test(ql) && ql.length < 40) {
+        return say(greet + "Of course! Ask me for a genre, an author, a mood, \"books like …\", or just chat. I am here for you.", []);
+      }
+
+      const genreAliases = [
+        [/mystery|detective|crime|thriller|whodunit|suspense|noir/, ["Mystery", "Thriller", "Crime", "Detective"]],
+        [/romance|romantic|love story|date|heart/, ["Romance"]],
+        [/horror|scary|ghost|gothic|haunt|spooky|creepy/, ["Horror", "Gothic", "Ghost"]],
+        [/sci-?fi|science fiction|space|future|robot|alien|cyber/, ["Science Fiction", "Sci-Fi", "Fantasy"]],
+        [/fantasy|magic|dragon|fairy|myth|wizard|witch/, ["Fantasy", "Mythology"]],
+        [/adventure|journey|quest|travel|explore/, ["Adventure"]],
+        [/histor|past|war|victorian|regency|ancient|medieval/, ["Historical", "History", "Classic"]],
+        [/poem|poetry|verse|rhyme/, ["Poetry"]],
+        [/funny|humor|humour|comedy|laugh|light|witty/, ["Humor", "Comedy", "Satire"]],
+        [/classic|classical|old|timeless|vintage/, ["Classic"]],
+        [/philosoph|think|idea|wisdom|ethics/, ["Philosophy"]],
+        [/science|nature|animals|bird|plant|biology/, ["Science", "Nature"]],
+        [/short|quick|easy|beginner|small|tiny|brief/, ["SHORT"]],
+        [/long|epic|lengthy|thick|huge/, ["LONG"]],
+        [/drama|tragedy|emotional|tear/, ["Drama"]],
+        [/biography|memoir|life story|autobiography/, ["Biography", "Non-fiction"]],
+        [/children|kids|young|juvenile|fairy tale/, ["Children", "Juvenile"]],
+        [/western|cowboy|ranch|frontier/, ["Western"]],
+        [/non-?fiction|true story|real/, ["Non-fiction"]]
+      ];
+      const genresPresent = Array.from(new Set(stories.map((s) => s.genre).filter(Boolean)));
+      let wanted = [];
+      for (const [re, gs] of genreAliases) { if (re.test(ql)) { wanted = gs; break; } }
+      if (!wanted.length) {
+        const direct = genresPresent.filter((g) => ql.includes(String(g).toLowerCase()));
+        if (direct.length) wanted = direct;
+      }
+      const asksRec = /\b(recommend|suggest|best|top|good|pick|read|give|find|show|want|need|looking for|look for|i want|i need|what should|tonight|next|some|any|please)\b/.test(ql);
+      if (wanted.length && (asksRec || wanted[0] === "SHORT" || wanted[0] === "LONG")) {
+        const isShort = wanted[0] === "SHORT";
+        const isLong = wanted[0] === "LONG";
+        let pool = isShort ? stories.filter((s) => (s.chapters || []).length <= 3) : (isLong ? stories.filter((s) => (s.chapters || []).length >= 8) : stories.filter((s) => wanted.indexOf(s.genre) >= 0));
+        // Handle "not X" / "without X" / "except X" filtering.
+        const notM = ql.match(/\b(?:not|without|except|no)\s+(\w+)/);
+        if (notM) {
+          const excluded = notM[1].toLowerCase();
+          pool = pool.filter((s) => !String(s.genre || "").toLowerCase().includes(excluded) && !String(s.title || "").toLowerCase().includes(excluded));
+        }
+        if (!pool.length && !isShort) pool = stories.filter((s) => wanted.indexOf(s.genre) >= 0);
+        if (pool.length) {
+          const picks = aiPick(pool.sort((a, b) => (b.reads || 0) - (a.reads || 0)), 4);
+          const label = isShort ? "short" : (isLong ? "long" : (wanted.filter((g) => genresPresent.indexOf(g) >= 0).join(" / ") || wanted[0]));
+          const isTonight = /\btonight\b/.test(ql);
+          const body = picks.map((s) => line(s, s.genre)).join("\n");
+          return say((isTonight ? "For tonight, try this one first:\n" : "Here are " + label + " picks from the library:\n") + body, picks);
+        }
+      }
+
+      const stop = new Set(["books", "book", "read", "reading", "recommend", "recommendation", "suggest", "something", "like", "about", "good", "best", "top", "for", "the", "and", "some", "what", "should", "give", "find", "show", "any", "with", "that", "this", "are", "was", "you", "your", "have", "from", "want", "need", "please", "not", "without", "except", "no"]);
+      // Detect "X not Y" / "X without Y" exclusion pattern.
+      const exclM = ql.match(/\b(?:not|without|except)\s+(\w+)/);
+      const excludedTerm = exclM ? exclM[1].toLowerCase() : null;
+      const words = ql.split(/[^a-z0-9']+/).filter((w) => w.length > 2 && !stop.has(w) && w !== excludedTerm);
+      if (words.length) {
+        const scored = [];
+        for (const s of stories) {
+          const t = s.title.toLowerCase();
+          const a = aiAuthor(s).toLowerCase();
+          const g = String(s.genre || "").toLowerCase();
+          // Skip books that match the excluded term.
+          if (excludedTerm && (t.includes(excludedTerm) || g.includes(excludedTerm))) continue;
+          let score = 0;
+          for (const w of words) { if (t.includes(w)) score += 3; if (a.includes(w)) score += 2; if (g.includes(w)) score += 1; }
+          if (score) scored.push([score, s]);
+        }
+        scored.sort((x, y) => y[0] - x[0] || (y[1].reads || 0) - (x[1].reads || 0));
+        const bestScore = scored.length ? scored[0][0] : 0;
+        // If matches are weak/irrelevant, offer helpful suggestions instead of random books.
+        if (bestScore < 4) {
+          const genres = Array.from(new Set(stories.map((s) => s.genre).filter(Boolean))).slice(0, 6).join(", ");
+          const authors = Array.from(new Set(stories.map((s) => aiAuthor(s)).filter((a) => a && a !== "Unknown"))).slice(0, 4).join(", ");
+          return say("I could not find an exact match for that. Try asking for a genre (" + genres + "), an author (" + authors + "), \"books like Dracula\", \"short books\", \"top authors\", or \"how many books\".", []);
+        }
+        const picks = aiPick(scored.map((x) => x[1]), 4);
+        if (picks.length) return say("I found these in the library:\n" + picks.map((s) => line(s, s.genre)).join("\n"), picks);
+      }
+
+      const popular = stories.slice().sort((a, b) => (b.reads || 0) - (a.reads || 0));
+      const picks = aiPick(popular, 4);
+      const genres = Array.from(new Set(stories.map((s) => s.genre).filter(Boolean))).slice(0, 6).join(", ");
+      return say("I could not find an exact match for that. Here are some popular reads:\n" + picks.map((s) => line(s, s.genre)).join("\n") + "\nTry: a genre (" + genres + "), an author name, \"books like Dracula\", \"short books\", \"top authors\", or \"how many books\".", picks);
+    }
+    // Detect "my favourite books are X, Y" and save them to the user's library.
+    function trySaveFavorites(q) {
+      if (!/fav|favorite|favourite|i\s+(love|like|enjoy|adore)/i.test(q)) return [];
+      const m = q.match(/(?:are|is|:|=)\s*(.+)$/i);
+      const tail = m ? m[1] : q;
+      const candidates = tail.split(/,|\band\b|\n|;|\"|'/).map((s) => s.trim().replace(/^[\"'\s]+|[\"'\s]+$/g, "")).filter((s) => s.length > 2);
+      const stories = allStories();
+      const savedNow = [];
+      candidates.forEach((c) => {
+        const cl = c.toLowerCase();
+        const match = stories.find((s) => {
+          const t = (s.title || "").toLowerCase();
+          return t === cl || t.includes(cl) || cl.includes(t);
+        });
+        if (match && (state.saved || []).indexOf(match.id) < 0) {
+          if (!state.saved) state.saved = [];
+          state.saved.push(match.id);
+          savedNow.push(match.title);
+        }
+      });
+      if (savedNow.length) { persist("saved"); }
+      return savedNow;
+    }
+
+    let aiBusy = false;
+    let aiAbort = null;
+    let lastQuestion = "";
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (aiBusy) return;
+      const input = form.querySelector('input[name="q"]');
+      const q = (input.value || "").trim();
+      if (!q) return;
+      lastQuestion = q;
+      if (!navigator.onLine) { addMsg("You're offline. The book assistant needs a connection for new answers, but you can still browse your saved books.", "bot"); return; }
+      aiBusy = true;
+      aiAbort = new AbortController();
+      if (cancelBtn) cancelBtn.hidden = false;
+      addMsg(q, "user");
+      input.value = "";
+      history.push({ role: "user", content: q });
+      const savedNow = trySaveFavorites(q);
+      if (savedNow.length) {
+        addMsg("Saved to your library: " + savedNow.join(", ") + ".", "bot");
+      }
+      // Image generation (free, no key): Pollinations image API.
+    const imgMatch = q.match(/(?:make|draw|generate|create)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s+(?:of\s+)?(.+)/i) || q.match(/(?:image|picture|photo|illustration)\s+of\s+(.+)/i) || q.match(/^draw\s+(?:an?\s+)?(.+)/i) || q.match(/(?:make|generate|create)\s+(?:a\s+)?(.+?)\s+image/i);
+    if (imgMatch) {
+      const prompt = imgMatch[1].trim().slice(0, 200);
+      if (!prompt) { addMsg("Tell me what to draw, for example: make an image of a dragon reading a book.", "bot"); aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return; }
+      const seed = Date.now();
+      const imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=384&height=384&nologo=true&seed=" + seed;
+      addMsg("Here is an image of " + prompt + ".\n![image](" + imgUrl + ")", "bot");
+      history.push({ role: "assistant", content: "Image: " + prompt });
+      persistChat();
+      aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return;
+    }
+    if (/\b(video|movie|clip|animation)\b/i.test(q) && /\b(make|create|generate|draw)\b/i.test(q)) {
+      addMsg("I can make images, but video generation is not available yet. Ask me for an image instead.", "bot");
+      aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return;
+    }
+    const thinking = addMsg("Thinking…", "bot");
+      try {
+        let finalAnswer = "";
+        let books = [];
+        // Try the LLM chat API first for natural conversation.
+        let chatOk = false;
+        try {
+          const chatRes = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: history.slice(-8), book: (aiCurrentBook() && aiCurrentBook().title) || null }),
+            signal: aiAbort ? aiAbort.signal : undefined
+          });
+          if (chatRes.ok) {
+            const chatData = await chatRes.json();
+            if (chatData && chatData.reply) {
+              finalAnswer = chatData.reply.trim().slice(0, 1400);
+              chatOk = true;
+              const localRes = localAnswer(q);
+              if (localRes && localRes.books && localRes.books.length) books = localRes.books;
+            }
+          }
+        } catch (e) { /* fall through */ }
+        // Free fallback (no API key needed): Pollinations text API with a system prompt.
+        if (!chatOk) {
+          const sys = "You are Inkwell, a friendly, accurate reading and general-knowledge assistant. The library holds more than 235,000 free books. Answer in simple English, 2 to 6 sentences. Think carefully before you answer. If unsure, say so. Never invent book titles or quotes.";
+          const past = history.slice(-3, -1).map((m) => (m.role === "user" ? "User: " : "Assistant: ") + String(m.content || "").slice(0, 240)).join("\n");
+          const full = (past ? past + "\n" : "") + "User: " + q;
+          const urls = [
+            "https://text.pollinations.ai/" + encodeURIComponent(full) + "?model=openai&system=" + encodeURIComponent(sys) + "&temperature=0.4",
+            "https://text.pollinations.ai/" + encodeURIComponent(q) + "?system=" + encodeURIComponent(sys)
+          ];
+          for (let u = 0; u < urls.length && !chatOk; u++) {
+            try {
+              const pr = await fetch(urls[u], { signal: aiAbort ? aiAbort.signal : undefined });
+              if (pr.ok) {
+                const txt = (await pr.text()).trim();
+                if (txt && txt.length > 4 && !/^\s*\{/.test(txt)) { finalAnswer = txt.slice(0, 1400); chatOk = true; }
+              }
+            } catch (e) { /* try next */ }
+          }
+        }
+        // Fall back to local rule-based model.
+        if (!finalAnswer) {
+          const res = localAnswer(q);
+          finalAnswer = (res && res.text ? res.text : "I could not reach the AI service. Check your connection and try again.").trim().slice(0, 1400);
+          if (res && res.books && res.books.length) books = res.books;
+        }
+        thinking.textContent = finalAnswer;
+        if (books && books.length) {
+          const row = document.createElement("div");
+          row.className = "ai-chat-links";
+          books.forEach((b) => {
+            const a = document.createElement("a");
+            a.href = "#/story/" + encodeURIComponent(b.id);
+            a.textContent = b.title.length > 34 ? b.title.slice(0, 32) + "…" : b.title;
+            a.title = b.title;
+            row.appendChild(a);
+          });
+          log.appendChild(row);
+          log.scrollTop = log.scrollHeight;
+        }
+        persistChat();
+        history.push({ role: "assistant", content: finalAnswer });
+      } catch (err) {
+        if (err && err.name === "AbortError") { thinking.textContent = "Cancelled."; }
+        else {
+          thinking.textContent = "Sorry, something went wrong. Please try again.";
+          const rb = document.createElement("button");
+          rb.type = "button"; rb.textContent = "Retry";
+          rb.style.cssText = "margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px;cursor:pointer";
+          rb.addEventListener("click", () => { if (input && lastQuestion) { input.value = lastQuestion; form.requestSubmit(); } });
+          log.appendChild(rb); log.scrollTop = log.scrollHeight;
+        }
+      }
+      aiBusy = false;
+      aiAbort = null;
+      if (cancelBtn) cancelBtn.hidden = true;
+    });
+  })();
+
+  // Notification system.
+  (function setupNotifications() {
+    const bell = document.getElementById("notif-bell");
+    const panel = document.getElementById("notif-panel");
+    const log = document.getElementById("notif-log");
+    const badge = document.getElementById("notif-badge");
+    if (!bell || !panel || !log) return;
+    function unreadCount() { return (state.notifications || []).filter((n) => !n.read).length; }
+    function renderBadge() {
+      const c = unreadCount();
+      if (c > 0) { badge.style.display = "flex"; badge.textContent = c > 9 ? "9+" : String(c); }
+      else { badge.style.display = "none"; }
+    }
+    function renderLog() {
+      const items = (state.notifications || []).slice().reverse();
+      log.innerHTML = items.length
+        ? items.map((n) => `<div class="ai-chat-msg bot" style="max-width:100%;${n.read ? "opacity:.6" : ""}">${esc(n.text)}<div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(n.time || "")}</div></div>`).join("")
+        : `<p class="muted" style="padding:12px">No notifications yet.</p>`;
+    }
+    function push(text) {
+      if (!state.notifications) state.notifications = [];
+      state.notifications.push({ id: Date.now() + Math.random().toString(36).slice(2,7), text: text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), read: false });
+      if (state.notifications.length > 50) state.notifications = state.notifications.slice(-50);
+      persist("notifications");
+      renderBadge();
+      renderLog();
+    }
+    window.pushNotification = push;
+    bell.addEventListener("click", () => { panel.hidden = !panel.hidden; if (!panel.hidden) { (state.notifications || []).forEach((n) => n.read = true); persist("notifications"); renderBadge(); renderLog(); } });
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-action]");
+      if (!t) return;
+      const a = t.dataset.action;
+      if (a === "close-notif") { panel.hidden = true; }
+      else if (a === "mark-all-read") { (state.notifications || []).forEach((n) => n.read = true); persist("notifications"); renderBadge(); renderLog(); }
+      else if (a === "clear-notifs") { state.notifications = []; persist("notifications"); renderBadge(); renderLog(); }
+    });
+    if (!(state.notifications || []).length) push("Welcome to Inkwell! Tap a book to start reading.");
+    // Notify about new books added since last visit.
+    try {
+      const last = parseInt(localStorage.getItem("inkwell:lastBookCount") || "0", 10);
+      const now = (typeof allStories === "function") ? allStories().length : 0;
+      if (last && now > last) push("New books added: " + (now - last) + " new titles are now available.");
+      localStorage.setItem("inkwell:lastBookCount", String(now));
+      // Notify about new themes added since last visit.
+      try {
+        const lastThemes = parseInt(localStorage.getItem("inkwell:lastThemeCount") || "0", 10);
+        const themeCount = (typeof SITE_THEMES !== "undefined") ? SITE_THEMES.length : 0;
+        if (lastThemes && themeCount > lastThemes) push("New themes added: " + (themeCount - lastThemes) + " new themes are now available.");
+        if (themeCount) localStorage.setItem("inkwell:lastThemeCount", String(themeCount));
+      } catch (e) {}
+      // Notify about new features/updates since last visit.
+      try {
+        const lastFeatureVersion = localStorage.getItem("inkwell:lastFeatureVersion") || "";
+        const featureVersion = "423";
+        if (lastFeatureVersion && lastFeatureVersion !== featureVersion) push("New features added: Inkwell has been updated with new tools and improvements.");
+        localStorage.setItem("inkwell:lastFeatureVersion", featureVersion);
+      } catch (e) {}
+    } catch (e) {}
+    // Notify when a new service worker version is available.
+    try {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (typeof pushNotification === "function") pushNotification("Inkwell was updated. Refresh to see the latest changes.");
+        });
+      }
+    } catch (e) {}
+    renderBadge();
+  })();
+
+  // If the tab was hidden while the library loaded, refresh as soon as it is shown.
+  try {
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && window.__deferredDone) refreshAfterDeferred(true);
+    });
+  } catch (e) {}
+
+  function loadDeferredData() { pumpDeferred(); }
+  if (window.requestIdleCallback) requestIdleCallback(() => loadDeferredData(), { timeout: 300 });
+  else setTimeout(() => loadDeferredData(), 100);
+  try {
+    const firstPage = parseHash().parts[0] || "home";
+    if (!localStorage.getItem("inkwell:tourSeen") && firstPage === "home") setTimeout(showTour, 1200);
+  } catch (e) {}
 })();

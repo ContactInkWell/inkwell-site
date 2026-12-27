@@ -13349,11 +13349,6 @@ html body.site-dark #ai-chat-panel {
 /* Show moving aurora background */
 .aurora { display: block !important; }
 
-/* Stop floating cover animations to prevent scroll jitter */
-.card .cover, .lib-cover .cover, .story-cover .cover, .featured-cover .cover,
-.signup-fan .cover, .hero-fan .cover, .stage-phone .phone-bezel,
-.reader-poster { animation: none !important; }
-
 /* Reduce flicker when a genre loads */
 .card, .grid { transition: none !important; }
 

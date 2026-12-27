@@ -7844,7 +7844,7 @@
         return;
       }
       if (p === "story") {
-        if (!window.__deferredDone || document.querySelector(".notfound")) { skipScrollReset = true; render(); }
+        if (!document.querySelector(".reader")) { skipScrollReset = true; render(); }
         return;
       }
       // Do not re-render from background catalog loads; this causes flicker.

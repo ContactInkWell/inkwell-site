@@ -6809,7 +6809,7 @@
     const cls = params.get("class") || "";
     const subject = params.get("subject") || "";
     const info = window.__catalogInfo || { eduLoading: false };
-    const all = allStories().filter((s) => s.genre === "Education");
+    const all = allStories().filter((s) => s.genre === "Education" && (((s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || (s.chapters && s.chapters.some((c) => c.body && c.body.trim())))));
     let list = all;
     if (cls) list = list.filter((s) => (s.tags || []).indexOf(cls) >= 0);
     if (subject) list = list.filter((s) => (s.tags || []).indexOf(subject.toLowerCase()) >= 0);

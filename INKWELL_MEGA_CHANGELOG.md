@@ -854,5 +854,5 @@ EOF
 
 ### Loop 144 (Dec 27)
 - Christmas stockings, baubles, gift and candy cane now sit on the page edges.
-- Reading timer moved off the book to the bottom-right edge; compact on smaller screens and vertical edge tab on phones.
-- CSS v=393.
+- Reading timer kept exactly as before (centered glass pill).
+- CSS v=394.

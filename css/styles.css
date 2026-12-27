@@ -10437,10 +10437,9 @@ html body .focus-readaloud-bar {
 /* 6. Floating glass reading timer (close circle + glass pill) */
 .float-timer {
   position: fixed;
-  right: 12px;
-  left: auto;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  transform: none;
+  left: 50%;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -10526,21 +10525,6 @@ html body .focus-readaloud-bar {
 .float-timer[data-paused="true"] .ft-toggle .ft-ic-play { display: block; }
 .float-timer[data-paused="true"] .ft-toggle .ft-ic-pause { display: none; }
 .float-timer[data-paused="true"] .ft-elapsed { opacity: .7; }
-@media (max-width: 1500px) {
-  .float-timer { gap: 8px; }
-  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
-  .float-timer .ft-pill { height: 44px; gap: 8px; padding: 0 6px 0 14px; }
-  .float-timer .ft-ic, .float-timer .ft-dot, .float-timer .ft-clock { display: none; }
-  .float-timer .ft-read { font-size: 15px; gap: 0; }
-  .float-timer .ft-toggle { width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
-}
-@media (max-width: 700px) {
-  .float-timer { flex-direction: column; right: 0; bottom: auto; top: 50%; transform: translateY(-50%); gap: 6px; }
-  .float-timer .ft-pill { flex-direction: column; width: 44px; height: auto; padding: 8px 0; gap: 6px; }
-  .float-timer .ft-read { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; gap: 4px; }
-  .float-timer .ft-toggle { margin-left: 0; width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
-  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
-}
 @media (max-width: 420px) {
   .float-timer { gap: 8px; }
   .float-timer .ft-read { font-size: 15px; gap: 6px; }
@@ -13383,11 +13367,3 @@ body[data-site-theme="xmas"] .ai-chat-head {
 .ill-figure img { width: 100%; height: auto; border-radius: 8px; }
 .ill-figure figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-/* Phone: dock the reading timer vertically on the right page edge */
-@media (max-width: 700px) {
-  .float-timer { flex-direction: column; right: 0; left: auto; bottom: auto; top: 50%; transform: translateY(-50%); gap: 6px; }
-  .float-timer .ft-pill { flex-direction: column; width: 44px; height: auto; padding: 8px 0; gap: 6px; }
-  .float-timer .ft-read { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; gap: 4px; }
-  .float-timer .ft-toggle { margin-left: 0; width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
-  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
-}

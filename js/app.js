@@ -841,7 +841,7 @@
     const prog = opts.progress;
     const progLabel = prog ? `Ch. ${prog.chapter + 1}${prog.percent ? " · " + prog.percent + "%" : ""}` : "";
     return `<a class="card" href="#/story/${s.id}" aria-label="Open ${esc(s.title)} by ${esc(s.author.name)}">
-      <div class="card-cover">${coverHTML(s)}${opts.badge ? `<span class="badge ${opts.badgeClass || ""}">${esc(opts.badge)}</span>` : ""}</div>
+      <div class="card-cover">${coverHTML(s)}${opts.badge ? `<span class="badge ${opts.badgeClass || ""}">${esc(opts.badge)}</span>` : ""}${((s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || (s.chapters && s.chapters.some((c) => c.body && c.body.trim()))) ? "" : `<span class="badge badge-warn">No text</span>`}</div>
       <div class="card-body">
         <h3 class="card-title">${esc(s.title)}</h3>
         <p class="card-author">${esc(s.author.name)}</p>
@@ -6725,20 +6725,23 @@
       }
     }
     if (page === "education" || page === "study") {
-      setTimeout(() => {
-        try {
-          ensureEducationLoaded(() => {
-            const p0 = parseHash().parts[0] || "";
-            if (p0 === "education" || p0 === "study") { skipScrollReset = true; render(); }
-          });
-        } catch (e) {}
-      }, 40);
+      const info = window.__catalogInfo || {};
+      if (!info.eduLoadedOnce) {
+        setTimeout(() => {
+          try {
+            ensureEducationLoaded(() => {
+              const p0 = parseHash().parts[0] || "";
+              if (p0 === "education" || p0 === "study") { skipScrollReset = true; render(); }
+            });
+          } catch (e) {}
+        }, 40);
+      }
     }
     if (page === "browse") {
       setTimeout(() => {
         try {
           const gp = parseHash().params.get("genre") || "";
-          if (gp && window.__genreFiles && window.__genreFiles[gp]) {
+          if (gp && window.__genreFiles && window.__genreFiles[gp] && window.__genrePending && window.__genrePending(gp)) {
             ensureGenreLoaded(gp, () => {
               const cur = parseHash();
               if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }

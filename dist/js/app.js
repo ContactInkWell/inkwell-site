@@ -1852,14 +1852,6 @@
         <div class="shelf">${fresh.map((s) => cardHTML(s)).join("")}</div>
       </section>
 
-      <section class="edu-promo">
-        <div class="section-head"><h2>School, college & study</h2><a href="#/education" class="see-all">Open study section ${ICON.arrowRight}</a></div>
-        <a class="edu-promo-card" href="#/education">
-          <span class="edu-promo-icon" aria-hidden="true">${(GENRE_META.Education || GENRE_META.Fantasy).icon}</span>
-          <span class="edu-promo-text"><strong>NCERT, CBSE & reference books for every class</strong><span class="muted">Textbooks and study guides for Class 6 to Class 12, plus college and exam books.</span></span>
-          <span class="btn btn-primary btn-sm">Open</span>
-        </a>
-      </section>
 
       <section>
         <div class="section-head"><h2>Browse by genre</h2></div>
@@ -1975,7 +1967,6 @@
         <div class="chips" role="group" aria-label="Filter by genre">
           <a class="chip ${!genre && !q ? "active" : ""}" href="#/browse">All genres</a>
           ${GENRES.filter((g) => g !== "Education").map((g) => `<a class="chip ${activeGenre === g ? "active" : ""}" href="${urlFor({ genre: activeGenre === g ? "" : g })}">${esc(g)}</a>`).join("")}
-          <a class="chip" href="#/education">Education</a>
         </div>
       </div>
 
@@ -6806,7 +6797,8 @@
   }
 
   function viewEducation(params) {
-    const cls = params.get("class") || "";
+    location.replace("#/home");
+    return "";
     const subject = params.get("subject") || "";
     const info = window.__catalogInfo || { eduLoading: false };
     const all = allStories().filter((s) => s.genre === "Education" && (((s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || (s.chapters && s.chapters.some((c) => c.body && c.body.trim())))));

@@ -2480,6 +2480,9 @@
     // Make sure the whole book text is loaded and split into its own chapters.
     const loadUrl = (s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
     const needsLoad = s.chapters.some((ch) => !ch.body || !ch.body.trim());
+    if (needsLoad && !loadUrl) {
+      return `<div class="container"><div class="empty"><h3>No readable text</h3><p>This book has no text available to read.</p><a class="btn btn-primary" href="#/story/${s.id}">Back to story</a></div></div>`;
+    }
     if (needsLoad && loadUrl) {
       if (s.__textError) return `<div class="container"><div class="empty"><h3>Could not load this book.</h3><p>Check your connection and try again.</p><a class="btn btn-primary" href="#/story/${s.id}">Back to story</a></div></div>`;
       const fetchUrl = loadUrl + (loadUrl.indexOf("?") >= 0 ? "&" : "?") + "v=" + ASSET_VERSION;
@@ -7823,14 +7826,14 @@
         if (!window.__deferredDone || document.querySelector(".notfound")) { skipScrollReset = true; render(); }
         return;
       }
-      if (["home", "browse", "library", "stats", "year"].includes(p)) {
+      // Do not re-render from background catalog loads; this causes flicker.
+      // Pages re-render when their own data finishes loading.
+      if (["home", "browse", "library", "stats", "year"].includes(p) && window.__deferredDone) {
         skipScrollReset = true;
         render();
       }
-      if (["education", "study"].includes(p)) {
-        const info = window.__catalogInfo || {};
-        if (!info.eduLoading && info.eduLoadedOnce) { skipScrollReset = true; render(); }
-      }
+      // Education never re-renders from background loads.
+      // (Its loader calls render when finished.)
     };
     const safeRun = () => { if (!document.hidden) run(); };
     if (immediate) safeRun();

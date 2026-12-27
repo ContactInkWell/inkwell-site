@@ -851,3 +851,8 @@ EOF
 - Disabled card/grid transitions to reduce genre load flicker.
 - Kept liquid glass in Christmas theme.
 - CSS v=390.
+
+### Loop 144 (Dec 27)
+- Christmas stockings, baubles, gift and candy cane now sit on the page edges.
+- Reading timer moved off the book to the bottom-right edge; compact on smaller screens and vertical edge tab on phones.
+- CSS v=393.

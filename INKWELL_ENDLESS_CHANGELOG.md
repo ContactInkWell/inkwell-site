@@ -643,3 +643,8 @@
 ## Loop 143 (Dec 27) — seed: `genre-flicker`
 - Faster background; no card transitions; glass in Christmas.
 - CSS v=390.
+
+## Loop 144 (Dec 27) — seed: `reader-timer-overlap`
+- Stockings and other decorations moved to page edges.
+- Reading timer docked bottom-right; phone shows a vertical edge tab so book text stays clear.
+- CSS v=393.

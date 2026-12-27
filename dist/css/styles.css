@@ -10349,7 +10349,7 @@ html body .coll-row input[type="checkbox"]:checked::after { transform: translate
 
 /* 5. Floating glass reader bar and panels */
 html body #app > .reader { animation: none !important; }
-html body .reader { padding-top: 82px !important; }
+html body .reader { padding-top: 96px !important; padding-bottom: 96px !important; }
 html body .reader-bar {
   position: fixed !important;
   top: 10px !important;
@@ -10425,7 +10425,7 @@ html body .focus-readaloud-bar {
   backdrop-filter: blur(24px) saturate(180%) !important;
 }
 @media (max-width: 768px) {
-  html body .reader { padding-top: 142px !important; }
+  html body .reader { padding-top: 154px !important; }
   html body .reader-bar { top: 8px !important; width: calc(100% - 16px) !important; border-radius: 24px !important; }
   html body .reader-bar .reader-bar-inner { height: auto !important; padding: 8px 8px 10px !important; gap: 8px !important; }
   html body .reader-bar .reader-back span { display: none !important; }
@@ -10437,9 +10437,10 @@ html body .focus-readaloud-bar {
 /* 6. Floating glass reading timer (close circle + glass pill) */
 .float-timer {
   position: fixed;
-  left: 50%;
-  bottom: calc(30px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  right: 12px;
+  left: auto;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -10525,6 +10526,21 @@ html body .focus-readaloud-bar {
 .float-timer[data-paused="true"] .ft-toggle .ft-ic-play { display: block; }
 .float-timer[data-paused="true"] .ft-toggle .ft-ic-pause { display: none; }
 .float-timer[data-paused="true"] .ft-elapsed { opacity: .7; }
+@media (max-width: 1500px) {
+  .float-timer { gap: 8px; }
+  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+  .float-timer .ft-pill { height: 44px; gap: 8px; padding: 0 6px 0 14px; }
+  .float-timer .ft-ic, .float-timer .ft-dot, .float-timer .ft-clock { display: none; }
+  .float-timer .ft-read { font-size: 15px; gap: 0; }
+  .float-timer .ft-toggle { width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
+}
+@media (max-width: 700px) {
+  .float-timer { flex-direction: column; right: 0; bottom: auto; top: 50%; transform: translateY(-50%); gap: 6px; }
+  .float-timer .ft-pill { flex-direction: column; width: 44px; height: auto; padding: 8px 0; gap: 6px; }
+  .float-timer .ft-read { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; gap: 4px; }
+  .float-timer .ft-toggle { margin-left: 0; width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
+  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+}
 @media (max-width: 420px) {
   .float-timer { gap: 8px; }
   .float-timer .ft-read { font-size: 15px; gap: 6px; }
@@ -13043,11 +13059,11 @@ body[data-site-theme="xmas"] .nav-install { position: relative; }
   animation: xmasSway 5.5s ease-in-out infinite alternate;
 }
 .xmas-deco svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.xmas-deco-tl { top: 40px; left: max(4px, calc((100vw - 1240px) / 2 - 58px)); width: 50px; height: 102px; }
-.xmas-deco-tr { top: 40px; right: max(4px, calc((100vw - 1240px) / 2 - 58px)); width: 50px; height: 102px; animation-delay: -2.2s; }
+.xmas-deco-tl { top: 40px; left: 2px; width: 50px; height: 102px; }
+.xmas-deco-tr { top: 40px; right: 2px; width: 50px; height: 102px; animation-delay: -2.2s; }
 .xmas-deco-tr svg { transform: scaleX(-1); }
-.xmas-deco-orn-l { top: 40px; left: max(56px, calc((100vw - 1240px) / 2 - 4px)); width: 20px; height: 76px; animation-delay: -1.4s; }
-.xmas-deco-orn-r { top: 40px; right: max(56px, calc((100vw - 1240px) / 2 - 4px)); width: 20px; height: 76px; animation-delay: -3.6s; }
+.xmas-deco-orn-l { top: 40px; left: 56px; width: 20px; height: 76px; animation-delay: -1.4s; }
+.xmas-deco-orn-r { top: 40px; right: 56px; width: 20px; height: 76px; animation-delay: -3.6s; }
 @keyframes xmasSway {
   from { transform: rotate(-3.5deg) translateY(0); }
   to   { transform: rotate(3.5deg) translateY(-5px); }
@@ -13062,12 +13078,12 @@ body[data-site-theme="xmas"] .nav-install { position: relative; }
   will-change: transform;
 }
 .xmas-float svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.xmas-float-1 { left: 1.5vw; top: 25vh; width: 42px; height: 78px; --fd: 13s; }
-.xmas-float-2 { right: 1.8vw; top: 33vh; width: 36px; height: 58px; --fd: 11s; --fdel: -3s; }
-.xmas-float-3 { left: 2.4vw; bottom: 21vh; width: 56px; height: 56px; --fd: 15s; --fdel: -5s; }
-.xmas-float-4 { right: 3.6vw; top: 16vh; width: 24px; height: 76px; --fd: 10s; --fdel: -2s; }
-.xmas-float-5 { right: 2vw; bottom: 23vh; width: 38px; height: 70px; --fd: 14s; --fdel: -7s; }
-.xmas-float-6 { left: 4.4vw; top: 57vh; width: 22px; height: 70px; --fd: 12s; --fdel: -4s; }
+.xmas-float-1 { left: 0; top: 25vh; width: 42px; height: 78px; --fd: 13s; }
+.xmas-float-2 { right: 0; top: 33vh; width: 36px; height: 58px; --fd: 11s; --fdel: -3s; }
+.xmas-float-3 { left: 0; bottom: 21vh; width: 56px; height: 56px; --fd: 15s; --fdel: -5s; }
+.xmas-float-4 { right: 0; top: 16vh; width: 24px; height: 76px; --fd: 10s; --fdel: -2s; }
+.xmas-float-5 { right: 0; bottom: 23vh; width: 38px; height: 70px; --fd: 14s; --fdel: -7s; }
+.xmas-float-6 { left: 0; top: 57vh; width: 22px; height: 70px; --fd: 12s; --fdel: -4s; }
 @keyframes xmasFloat {
   0%   { transform: translate3d(0, 0, 0) rotate(-7deg); }
   35%  { transform: translate3d(12px, -18px, 0) rotate(5deg); }
@@ -13097,11 +13113,11 @@ body[data-site-theme="xmas"] .nav-install { position: relative; }
 @media (max-width: 700px) {
   .xmas-fx { z-index: 40; }
   .xmas-float { opacity: .85; }
-  .xmas-float-1 { left: 1vw; top: 20vh; width: 32px; height: 58px; }
-  .xmas-float-2 { right: 1vw; top: 30vh; width: 28px; height: 46px; }
-  .xmas-float-3 { left: 1.6vw; bottom: 24vh; width: 42px; height: 42px; }
+  .xmas-float-1 { left: 0; top: 20vh; width: 32px; height: 58px; }
+  .xmas-float-2 { right: 0; top: 30vh; width: 28px; height: 46px; }
+  .xmas-float-3 { left: 0; bottom: 24vh; width: 42px; height: 42px; }
   .xmas-float-4, .xmas-float-6 { display: none; }
-  .xmas-float-5 { right: 1vw; bottom: 25vh; width: 28px; height: 52px; }
+  .xmas-float-5 { right: 0; bottom: 25vh; width: 28px; height: 52px; }
 }
 
 /* 3. Christmas theme in dark mode: pine night sky so the snow stays bright */
@@ -13366,3 +13382,12 @@ body[data-site-theme="xmas"] .ai-chat-head {
 .ill-figure { margin: 0; }
 .ill-figure img { width: 100%; height: auto; border-radius: 8px; }
 .ill-figure figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* Phone: dock the reading timer vertically on the right page edge */
+@media (max-width: 700px) {
+  .float-timer { flex-direction: column; right: 0; left: auto; bottom: auto; top: 50%; transform: translateY(-50%); gap: 6px; }
+  .float-timer .ft-pill { flex-direction: column; width: 44px; height: auto; padding: 8px 0; gap: 6px; }
+  .float-timer .ft-read { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; gap: 4px; }
+  .float-timer .ft-toggle { margin-left: 0; width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
+  .float-timer .ft-close { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+}

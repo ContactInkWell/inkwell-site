@@ -674,3 +674,7 @@
 - Chatbot voice and prompt upgraded; grounded in real catalog titles.
 - Escape-to-close and tonight-pick intent added.
 - app.js v=447.
+
+## Loop 149 (Dec 28) — seed: `friends-chat-solid`
+- Report action, nav unread badge, mobile keyboard handling.
+- app.js v=448.

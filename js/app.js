@@ -4025,6 +4025,15 @@
   function updateAccountNav() {
     const statsLink = document.getElementById("nav-stats");
     if (statsLink) statsLink.hidden = !state.cloudUser;
+    const friendsLink = document.querySelector("[data-nav='friends']");
+    if (friendsLink) {
+      const total = Object.values(state.unreadChats || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      let badge = friendsLink.querySelector(".nav-unread-badge");
+      if (total > 0) {
+        if (!badge) { badge = document.createElement("span"); badge.className = "nav-unread-badge"; badge.style.cssText = "position:absolute;top:2px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff;font:700 10px/16px var(--font-ui);text-align:center"; friendsLink.style.position = "relative"; friendsLink.appendChild(badge); }
+        badge.textContent = total > 9 ? "9+" : String(total);
+      } else if (badge) { badge.remove(); }
+    }
     const a = document.querySelector("[data-nav='account']");
     if (!a) return;
     const u = state.cloudUser;
@@ -4725,6 +4734,7 @@
       if (changed) {
         ["incomingRequests", "friends", "chats", "sentRequests", "pendingFriends"].forEach((k) => store.set(k, state[k]));
         if (typeof cloudPush === "function") cloudPush();
+        if (typeof updateAccountNav === "function") updateAccountNav();
         if ((parseHash().parts[0] || "home") === "friends") render();
       }
     } catch (e) { console.warn(e); }
@@ -4754,7 +4764,7 @@
       : `<div class="empty-state"><div class="empty-icon">⏳</div><p class="muted">No sent requests.</p></div>`;
     const isFriend = friends.indexOf(chatWith) >= 0;
     const chatHtml = (chatWith && isFriend)
-      ? `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Chat with ${esc(chatWith)}</h2><button type="button" class="btn btn-ghost btn-sm" data-action="clear-chat" data-friend="${esc(chatWith)}">Clear</button></div>
+      ? `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Chat with ${esc(chatWith)}</h2><div style="display:flex;gap:6px"><button type="button" class="btn btn-ghost btn-sm" data-action="report-friend" data-friend="${esc(chatWith)}">Report</button><button type="button" class="btn btn-ghost btn-sm" data-action="clear-chat" data-friend="${esc(chatWith)}">Clear</button></div></div>
           <div class="chat-log" id="chat-log" style="max-height:360px;overflow:auto;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
             ${messages.length ? messages.map((m) => `<div class="chat-msg ${m.mine ? "mine" : "theirs"}" style="margin:6px 0;display:flex;flex-direction:column;align-items:${m.mine ? "flex-end" : "flex-start"}"><span style="display:inline-block;padding:8px 12px;border-radius:14px;background:${m.mine ? "var(--accent)" : "var(--bg)"};color:${m.mine ? "#fff" : "var(--ink)"};max-width:80%;word-break:break-word">${esc(m.text)}</span><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(m.time)}</div></div>`).join("") : `<p class="muted" style="text-align:center;padding:20px 0">No messages yet. Say hi! 👋</p>`}
           </div>
@@ -5266,6 +5276,23 @@
       if (state.chats && state.chats[f]) { state.chats[f] = []; persist("chats"); }
       toast("Chat cleared");
       render();
+      return;
+    }
+    if (action === "report-friend") {
+      e.preventDefault();
+      const f = el.dataset.friend;
+      if (!window.confirm("Report @" + f + " to Inkwell? This will block further messages from them.")) return;
+      if (!Array.isArray(state.reported)) state.reported = [];
+      const low = String(f).toLowerCase();
+      if (state.reported.indexOf(low) < 0) state.reported.push(low);
+      // Block them too.
+      if (!Array.isArray(state.blocked)) state.blocked = [];
+      if (state.blocked.indexOf(low) < 0) state.blocked.push(low);
+      state.friends = (state.friends || []).filter((x) => String(x).toLowerCase() !== low);
+      if (state.chats) delete state.chats[f];
+      persist("reported"); persist("blocked"); persist("friends"); persist("chats");
+      toast("Reported @" + f);
+      go("#/friends");
       return;
     }
     if (action === "cloud-changepw") {
@@ -7489,7 +7516,13 @@
   document.addEventListener("focusin", (e) => {
     const inp = e.target;
     if (inp && inp.name === "text" && inp.closest && inp.closest("#friends-chat-form")) {
-      setTimeout(() => { try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300);
+      setTimeout(() => { try { inp.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }, 300);
+      // Keep the input above the mobile keyboard.
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        const onResize = () => { try { inp.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} };
+        vv.addEventListener("resize", onResize, { once: true });
+      }
     }
   });
   document.addEventListener("click", (e) => {

@@ -887,3 +887,7 @@ EOF
 - AI chatbot quality upgrade: calm bookish Gen-Z editorial voice; system prompt grounded in ~59,000 real catalog titles.
 - Added Escape-to-close, tonight-pick intent, and updated offline/fallback copy.
 - app.js v=447.
+
+### Loop 149 (Dec 28)
+- Friends/chat hardening: Report action, nav unread badge, mobile keyboard handling.
+- app.js v=448.

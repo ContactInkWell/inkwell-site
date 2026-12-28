@@ -5933,17 +5933,6 @@
       document.body.classList.remove("read-aloud-focus");
       clearReadHighlight();
       toast("Stopped reading");
-    } else if (action === "tour-next") {
-      tourIndex++;
-      const o = document.getElementById("tour-overlay");
-      if (tourIndex >= TOUR_STEPS.length) closeTour();
-      else {
-        const step = TOUR_STEPS[tourIndex];
-        if (step && step.route) location.hash = step.route;
-        if (o) setTimeout(() => renderTourStep(o), 400);
-      }
-    } else if (action === "tour-skip") {
-      closeTour();
     } else if (action === "replay-tour") {
       try { localStorage.removeItem("inkwell:tourSeen"); } catch (e) {}
       showTour();
@@ -6943,6 +6932,15 @@
     if (step && step.route && page === "home") location.hash = step.route;
     setTimeout(() => renderTourStep(overlay), 400);
   }
+  function advanceTour(delta) {
+    tourIndex += delta;
+    const o = document.getElementById("tour-overlay");
+    if (tourIndex >= TOUR_STEPS.length) { closeTour(); return; }
+    if (tourIndex < 0) tourIndex = 0;
+    const step = TOUR_STEPS[tourIndex];
+    if (step && step.route) location.hash = step.route;
+    if (o) setTimeout(() => renderTourStep(o), 400);
+  }
   function renderTourStep(overlay) {
     const step = TOUR_STEPS[tourIndex];
     const dots = TOUR_STEPS.map((_, i) => `<span class="dot ${i === tourIndex ? "active" : ""}"></span>`).join("");
@@ -6955,25 +6953,17 @@
       <div class="tour-steps">${dots}</div>
       <div class="tour-actions">
         <button type="button" class="btn btn-ghost btn-sm tour-skip" data-action="tour-skip">Skip</button>
+        ${tourIndex > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="tour-prev">← Back</button>` : ""}
         <button type="button" class="btn btn-primary btn-sm" data-action="tour-next">${tourIndex === TOUR_STEPS.length - 1 ? "Done" : "Next →"}</button>
       </div>
     </div>`;
     // Attach direct handlers so the buttons work even if delegated dispatch misses.
     const skipBtn = overlay.querySelector("[data-action='tour-skip']");
+    const prevBtn = overlay.querySelector("[data-action='tour-prev']");
     const nextBtn = overlay.querySelector("[data-action='tour-next']");
     if (skipBtn) skipBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); closeTour(); });
-    if (nextBtn) nextBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      tourIndex++;
-      const o = document.getElementById("tour-overlay");
-      if (tourIndex >= TOUR_STEPS.length) closeTour();
-      else {
-        const step = TOUR_STEPS[tourIndex];
-        if (step && step.route) location.hash = step.route;
-        if (o) setTimeout(() => renderTourStep(o), 400);
-      }
-    });
+    if (prevBtn) prevBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (tourIndex > 0) advanceTour(-1); });
+    if (nextBtn) nextBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); advanceTour(1); });
   }
   function closeTour() {
     const o = document.getElementById("tour-overlay");

@@ -6961,9 +6961,10 @@
     // Attach direct handlers so the buttons work even if delegated dispatch misses.
     const skipBtn = overlay.querySelector("[data-action='tour-skip']");
     const nextBtn = overlay.querySelector("[data-action='tour-next']");
-    if (skipBtn) skipBtn.addEventListener("click", (e) => { e.preventDefault(); closeTour(); });
+    if (skipBtn) skipBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); closeTour(); });
     if (nextBtn) nextBtn.addEventListener("click", (e) => {
       e.preventDefault();
+      e.stopPropagation();
       tourIndex++;
       const o = document.getElementById("tour-overlay");
       if (tourIndex >= TOUR_STEPS.length) closeTour();

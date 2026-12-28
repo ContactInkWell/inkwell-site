@@ -2167,9 +2167,9 @@
 
       ${state.bookmarks && state.bookmarks[id] && state.bookmarks[id].length ? `
       <section class="story-section">
-        <h2>Your bookmarks <span class="muted" style="font-family:var(--font-ui);font-size:14px;font-weight:500">· ${state.bookmarks[id].length}</span></h2>
+        <h2>Your bookmarks <span class="muted" style="font-family:var(--font-ui);font-size:14px;font-weight:500">· ${(() => { const s = new Set(); return (state.bookmarks[id] || []).filter(b => { const k = b.chapter + ':' + (b.page || 0); if (s.has(k)) return false; s.add(k); return true; }).length; })()}</span></h2>
         <div class="bm-list">
-          ${state.bookmarks[id].map((b, i) => `<a class="bm-list-item" href="#/read/${id}/${b.chapter}" style="--bm:${esc(b.color || '#c9972b')}"><span class="bm-list-ribbon" aria-hidden="true"></span><span class="bm-list-main"><strong>Chapter ${b.chapter + 1}</strong><span>Page ${(b.page || 0) + 1} · ${b.percent}% read</span></span><span class="bm-list-go" aria-hidden="true">${ICON.arrowRight}</span></a>`).join("")}
+          ${(() => { const s = new Set(); return (state.bookmarks[id] || []).filter(b => { const k = b.chapter + ':' + (b.page || 0); if (s.has(k)) return false; s.add(k); return true; }); })().map((b, i) => `<a class="bm-list-item" href="#/read/${id}/${b.chapter}" style="--bm:${esc(b.color || '#c9972b')}"><span class="bm-list-ribbon" aria-hidden="true"></span><span class="bm-list-main"><strong>Chapter ${b.chapter + 1}</strong><span>Page ${(b.page || 0) + 1} · ${b.percent}% read</span></span><span class="bm-list-go" aria-hidden="true">${ICON.arrowRight}</span></a>`).join("")}
         </div>
       </section>` : ""}
 
@@ -2935,7 +2935,7 @@
       spread.querySelectorAll('.bm-marker').forEach((n) => n.remove());
       const sid = window.__readerStory;
       const idx = window.__readerChapter || 0;
-      const list = (state.bookmarks && state.bookmarks[sid]) ? state.bookmarks[sid].filter((b) => b.chapter === idx) : [];
+      const _bmSeen = new Set(); const list = (state.bookmarks && state.bookmarks[sid]) ? state.bookmarks[sid].filter((b) => { if (b.chapter !== idx) return false; const k = (b.page || 0); if (_bmSeen.has(k)) return false; _bmSeen.add(k); return true; }) : [];
       list.forEach((b, mi) => {
         // Only show a ribbon when its page is actually on the current spread.
         if (b.page !== leftPage && b.page !== rightPage) return;

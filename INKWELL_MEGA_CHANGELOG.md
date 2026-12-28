@@ -882,3 +882,8 @@ EOF
 - Logged 2,293 duplicate groups to tmp/duplicate-report.json without deleting records.
 - Chapter-1 sampling: 82 books across 17 genres, 0 missing text, 0 missing covers after repair.
 - app.js v=446, CSS v=396, data v=157.
+
+### Loop 148 (Dec 28)
+- AI chatbot quality upgrade: calm bookish Gen-Z editorial voice; system prompt grounded in ~59,000 real catalog titles.
+- Added Escape-to-close, tonight-pick intent, and updated offline/fallback copy.
+- app.js v=447.

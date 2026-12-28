@@ -7857,6 +7857,12 @@
         setTimeout(() => { panel.hidden = true; }, 100);
       }
     });
+    // Escape closes the chat panel (a11y).
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && panel && !panel.hidden && !(panel.classList && panel.classList.contains("ai-chat-page"))) {
+        panel.hidden = true; e.preventDefault();
+      }
+    });
     // Build a focused catalog context for a question.
     function catalogContext(q) {
       const stories = allStories();
@@ -8016,6 +8022,12 @@
         const byLen = stories.slice().sort((a, b) => ((a.chapters || []).length - (b.chapters || []).length));
         const pick = /shortest/.test(ql) ? byLen[0] : byLen[byLen.length - 1];
         if (pick) return say((/shortest/.test(ql) ? "Shortest" : "Longest") + " pick: " + pick.title + " by " + aiAuthor(pick) + " (" + (pick.chapters || []).length + " chapters).", [pick]);
+      }
+      // Tonight pick: a single short, popular, complete book.
+      if (/\btonight|pick for tonight|what should i read (tonight|now)\b/.test(ql)) {
+        const pool = stories.filter((s) => s.complete).sort((a, b) => (b.reads || 0) - (a.reads || 0)).slice(0, 40);
+        const r = pool[Math.floor(Math.random() * Math.min(pool.length, 12))] || stories[0];
+        if (r) return say("Tonight's pick: " + r.title + " by " + aiAuthor(r) + " (" + (r.genre || "") + "). A good one to settle in with.", [r]);
       }
       // Random
       if (/\brandom\b/.test(ql)) {
@@ -8381,7 +8393,7 @@
         } catch (e) { /* fall through */ }
         // Free fallback (no API key needed): Pollinations text API with a system prompt.
         if (!chatOk) {
-          const sys = "You are Inkwell, a friendly, accurate reading and general-knowledge assistant. The library holds more than 235,000 free books. Answer in simple English, 2 to 6 sentences. Think carefully before you answer. If unsure, say so. Never invent book titles or quotes.";
+          const sys = "You are Inkwell, a calm bookish assistant in the Inkwell library app. Voice: calm, bookish, Gen-Z editorial. Premium and minimal. The library holds about 59,000 free titles. Answer in simple English, 2 to 6 sentences. Think carefully. If unsure, say so. Never invent book titles, authors or quotes. Only suggest real books.";
           const past = history.slice(-3, -1).map((m) => (m.role === "user" ? "User: " : "Assistant: ") + String(m.content || "").slice(0, 240)).join("\n");
           const full = (past ? past + "\n" : "") + "User: " + q;
           const urls = [

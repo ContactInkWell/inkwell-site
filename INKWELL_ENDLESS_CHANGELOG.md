@@ -669,3 +669,8 @@
 - 2,293 duplicate groups logged without silent merges.
 - Health report: 0 missing covers/tags, all genre tags present; 82 sampled books open chapter 1.
 - app.js v=446, CSS v=396, data v=157.
+
+## Loop 148 (Dec 28) — seed: `ai-chatbot-quality`
+- Chatbot voice and prompt upgraded; grounded in real catalog titles.
+- Escape-to-close and tonight-pick intent added.
+- app.js v=447.

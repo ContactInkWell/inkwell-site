@@ -1674,7 +1674,7 @@
     const stories = allStories();
     const phone = (typeof window !== "undefined" && window.innerWidth <= 600);
     const shownIds = new Set();
-    const trending = stories.slice().sort((a, b) => b.reads - a.reads).filter((s) => !shownIds.has(s.id)).slice(0, phone ? 4 : 6);
+    const trending = stories.slice().sort((a, b) => (b.reads||0) - (a.reads||0)).filter((s) => !shownIds.has(s.id)).slice(0, phone ? 4 : 6);
     trending.forEach((s) => shownIds.add(s.id));
     const fresh = NEW_IDS.map(findStory).filter(Boolean).filter((s) => !shownIds.has(s.id)).slice(0, phone ? 3 : 6);
     fresh.forEach((s) => shownIds.add(s.id));
@@ -1738,7 +1738,7 @@
     ["dracula", "frankenstein", "dorian-gray", "pride-prejudice", "sherlock-holmes", "alice-wonderland", "jane-eyre", "moby-dick", "great-expectations", "the-adventures-of-huckleberry-finn", "the-war-of-the-worlds", "little-women"].forEach((id) => addHero(findStory(id)));
     addHero(featured);
     addHero(bookOfDay);
-    stories.slice().sort((a, b) => b.reads - a.reads).forEach((s) => { if (heroPool.length < 24) addHero(s); });
+    stories.slice().sort((a, b) => (b.reads||0) - (a.reads||0)).forEach((s) => { if (heroPool.length < 24) addHero(s); });
     window.__heroSets = [];
     for (let hi = 0; hi + 2 < heroPool.length; hi += 3) window.__heroSets.push(heroPool.slice(hi, hi + 3));
     if (!window.__heroSets.length && heroPool.length) window.__heroSets.push(heroPool);
@@ -1762,7 +1762,7 @@
     const topGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]).slice(0, 3);
     const becauseReason = cont.length ? "Because you read " + cont[0].story.title : (topGenres.length ? "Picked for fans of " + topGenres[0] : "");
     const becauseItems = topGenres.length
-      ? allStories().filter((s) => topGenres.indexOf(s.genre) >= 0 && !readIds.has(s.id) && !savedSet.has(s.id) && !shownIds.has(s.id)).sort((a, b) => b.reads - a.reads).slice(0, phone ? 4 : 6)
+      ? allStories().filter((s) => topGenres.indexOf(s.genre) >= 0 && !readIds.has(s.id) && !savedSet.has(s.id) && !shownIds.has(s.id)).sort((a, b) => (b.reads||0) - (a.reads||0)).slice(0, phone ? 4 : 6)
       : [];
     becauseItems.forEach((s) => shownIds.add(s.id));
     const acc = state.cloudUser ? state.account : null;
@@ -1930,15 +1930,15 @@
         };
         return score(b) - score(a);
       });
-    } else if (sort === "votes") list.sort((a, b) => b.votes - a.votes);
+    } else if (sort === "votes") list.sort((a, b) => (b.votes||0) - (a.votes||0));
     else if (sort === "az") list.sort((a, b) => a.title.localeCompare(b.title));
     else if (sort === "parts") list.sort((a, b) => b.chapters.length - a.chapters.length);
     else if (sort === "short") list.sort((a, b) => a.chapters.length - b.chapters.length);
     else if (sort === "new") {
       const rank = (x) => { const i = NEW_IDS.indexOf(x.id); return i < 0 ? NEW_IDS.length : i; };
-      list.sort((a, b) => rank(a) - rank(b) || b.reads - a.reads);
+      list.sort((a, b) => rank(a) - rank(b) || (b.reads||0) - (a.reads||0));
     }
-    else list.sort((a, b) => b.reads - a.reads);
+    else list.sort((a, b) => (b.reads||0) - (a.reads||0));
 
     const urlFor = (over) => {
       const p = new URLSearchParams();
@@ -2001,7 +2001,7 @@
 
   function browseStageHTML(list) {
     const picks = (list && list.length ? list : allStories()).slice()
-      .sort((a, b) => b.reads - a.reads)
+      .sort((a, b) => (b.reads||0) - (a.reads||0))
       .slice(0, 3);
     const phones = picks.map((s, i) => `
       <a class="stage-phone phone-${i + 1}" href="#/story/${s.id}" aria-label="Open ${esc(s.title)}" style="--r:${[-7, 2, 8][i]}deg;--z:${[1, 3, 2][i]};--fd:${[7.2, 6.4, 8.1][i]}s;--fdel:${[0, -2.4, -4.6][i]}s">
@@ -6884,7 +6884,7 @@
       <section class="story-section">
         <h2>Top 10 most read</h2>
         <div class="toc">
-          ${stories.slice().sort((a, b) => b.reads - a.reads).slice(0, 10).map((s, i) => `<a class="toc-item" href="#/story/${s.id}"><span class="toc-num">${i + 1}</span><span class="toc-title">${esc(s.title)} <span class="muted">by ${esc(s.author.name)}</span></span><span class="toc-words">${fmt(s.reads)} reads</span>${ICON.arrowRight}</a>`).join("")}
+          ${stories.slice().sort((a, b) => (b.reads||0) - (a.reads||0)).slice(0, 10).map((s, i) => `<a class="toc-item" href="#/story/${s.id}"><span class="toc-num">${i + 1}</span><span class="toc-title">${esc(s.title)} <span class="muted">by ${esc(s.author.name)}</span></span><span class="toc-words">${fmt(s.reads)} reads</span>${ICON.arrowRight}</a>`).join("")}
         </div>
       </section>
 

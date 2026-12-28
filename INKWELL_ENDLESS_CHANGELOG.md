@@ -682,3 +682,7 @@
 ## Loop 150 (Dec 28) — seed: `reader-sacred`
 - Reader progress save on unload; no site-mode FOUC.
 - app.js v=449.
+
+## Loop 151 (Dec 28) — seed: `home-curation`
+- Guarded home/browse sorts against NaN reads/votes.
+- app.js v=450.

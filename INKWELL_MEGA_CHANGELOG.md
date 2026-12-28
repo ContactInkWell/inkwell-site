@@ -895,3 +895,7 @@ EOF
 ### Loop 150 (Dec 28)
 - Reader hardening: beforeunload progress save; no site-mode FOUC.
 - app.js v=449.
+
+### Loop 151 (Dec 28)
+- Home: guarded trending/recommendation sorts against NaN reads/votes.
+- app.js v=450.

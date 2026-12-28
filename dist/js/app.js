@@ -1985,7 +1985,7 @@
       </div>
 
       <div class="results-bar">
-        <p class="results-count">${genrePending ? "Loading " + esc(genre) + " books… " : ""}${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total} loaded${extraLeft ? " · more books can be loaded" : ""})</span></p>
+        <p class="results-count">${genrePending ? "Loading " + esc(genre) + " books… " : ""}${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total} total${extraLeft ? " · more books can be loaded" : ""})</span></p>
         <label class="sort-wrap">Sort by
           <select id="sort-select" aria-label="Sort stories">
             ${Object.keys(sortLabels).map((k) => `<option value="${k}" ${sort === k ? "selected" : ""}>${sortLabels[k]}</option>`).join("")}

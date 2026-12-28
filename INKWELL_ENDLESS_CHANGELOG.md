@@ -690,3 +690,7 @@
 ## Loop 152 (Dec 28) — seed: `bug-hunt`
 - Filter conflicting genre tags; dedupe bookmarks.
 - app.js v=451.
+
+## Loop 153 (Dec 28) — seed: `bug-hunt-2`
+- Browse results-count wording fixed.
+- app.js v=452.

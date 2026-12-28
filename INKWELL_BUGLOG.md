@@ -344,3 +344,4 @@
 | 199 | Reader progress could be lost on refresh/crash; site theme FOUC on load | Fixed | Added beforeunload progress save (chapter + page) and an inline site-mode script to set body.site-dark before paint. app.js v=449. |
 | 200 | Home trending/recommendation sorts could produce NaN when reads/votes missing | Fixed | Guarded all home/browse sorts with (reads||0)/(votes||0). app.js v=450. |
 | 201 | Story page showed conflicting genre tags (e.g. fantasy on a Horror book) and duplicate bookmarks | Fixed | Filter conflicting genre tags at render; dedupe bookmarks on same chapter+page. app.js v=451. |
+| 202 | Browse results-count said "(of N loaded)" implying fewer than available | Fixed | Wording changed to "(of N total)". app.js v=452. |

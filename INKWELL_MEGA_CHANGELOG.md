@@ -903,3 +903,7 @@ EOF
 ### Loop 152 (Dec 28)
 - Story page: filter conflicting genre tags; dedupe bookmarks.
 - app.js v=451.
+
+### Loop 153 (Dec 28)
+- Browse: results-count wording fixed to "(of N total)".
+- app.js v=452.

@@ -6597,6 +6597,15 @@
     if (!animate) { void pill.offsetWidth; pill.style.transition = ""; }
   }
   window.addEventListener("resize", () => positionBottomNavPill(false));
+  window.addEventListener("beforeunload", () => {
+    try {
+      const sid = window.__readerStory;
+      if (sid && state.progress && state.progress[sid]) {
+        state.progress[sid].at = Date.now();
+        persist("progress");
+      }
+    } catch (e) {}
+  });
   window.addEventListener("load", () => positionBottomNavPill(false));
 
   function setActiveNav(page) {

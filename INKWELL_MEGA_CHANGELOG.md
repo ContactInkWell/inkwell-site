@@ -891,3 +891,7 @@ EOF
 ### Loop 149 (Dec 28)
 - Friends/chat hardening: Report action, nav unread badge, mobile keyboard handling.
 - app.js v=448.
+
+### Loop 150 (Dec 28)
+- Reader hardening: beforeunload progress save; no site-mode FOUC.
+- app.js v=449.

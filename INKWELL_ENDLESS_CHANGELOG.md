@@ -678,3 +678,7 @@
 ## Loop 149 (Dec 28) — seed: `friends-chat-solid`
 - Report action, nav unread badge, mobile keyboard handling.
 - app.js v=448.
+
+## Loop 150 (Dec 28) — seed: `reader-sacred`
+- Reader progress save on unload; no site-mode FOUC.
+- app.js v=449.

@@ -7862,7 +7862,7 @@
       // italic *text*
       t = t.replace(/(^|\s)\*(?!\s)([^*]+?)\*(?=\s|$)/g, "$1<em>$2</em>");
       // images ![alt](url)
-      t = t.replace(/!\[([^\]]*)\]\((https?:[^)]+)\)/g, (m, alt, url) => "<img src=\"" + url + "\" alt=\"" + alt + "\" loading=\"lazy\" style=\"max-width:100%;border-radius:12px;margin-top:6px;display:block\" onerror=\"this.style.display='none'\">" );
+      t = t.replace(/!\[([^\]]*)\]\((https?:[^)]+)\)/g, (m, alt, url) => "<img src=\"" + url + "\" alt=\"" + alt + "\" loading=\"lazy\" style=\"max-width:100%;border-radius:12px;margin-top:6px;display:block\" onerror=\"this.outerHTML='<p class=\\\"muted\\\" style=\\\"margin-top:6px\\\">Image could not be generated right now. The free image service allows one image every 45 seconds — please wait and try again.</p>'\">");
       // links [label](url) — only safe schemes
       t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) => {
         url = String(url).trim();
@@ -8405,7 +8405,8 @@
       if (!prompt) { addMsg("Tell me what to draw, for example: make an image of a dragon reading a book.", "bot"); aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return; }
       const seed = Date.now();
       const imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=384&height=384&nologo=true&seed=" + seed;
-      addMsg("Here is an image of " + prompt + ".\n![image](" + imgUrl + ")", "bot");
+      // Free image tier allows one image every ~45 seconds per IP; show a wait hint.
+      addMsg("Generating an image of " + prompt + "… (the free image service allows one image every 45 seconds, so please wait if it does not appear).\n![image](" + imgUrl + ")", "bot");
       history.push({ role: "assistant", content: "Image: " + prompt });
       persistChat();
       aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return;

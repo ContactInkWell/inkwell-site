@@ -2749,11 +2749,11 @@ html { scrollbar-gutter: stable; text-rendering: optimizeLegibility; }
 .stage-phones {
   position: relative;
   z-index: 2;
-  height: 360px;
+  height: 400px;
 }
 .stage-phone {
   position: absolute;
-  width: clamp(96px, 10.5vw, 140px);
+  width: clamp(115px, 12.6vw, 168px);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -2764,8 +2764,8 @@ html { scrollbar-gutter: stable; text-rendering: optimizeLegibility; }
   outline: none;
 }
 .stage-phone.phone-1 { left: 0; top: 46px; }
-.stage-phone.phone-2 { left: 29%; top: 2px; width: clamp(110px, 12vw, 158px); }
-.stage-phone.phone-3 { left: 58%; top: 62px; width: clamp(92px, 10.2vw, 136px); }
+.stage-phone.phone-2 { left: 29%; top: 2px; width: clamp(132px, 14.4vw, 190px); }
+.stage-phone.phone-3 { left: 58%; top: 62px; width: clamp(110px, 12.2vw, 163px); }
 .stage-phone.dragging { cursor: grabbing; filter: drop-shadow(0 0 26px rgba(80, 150, 255, .65)); }
 .stage-phone:focus-visible .phone-bezel { box-shadow: 0 0 0 2px #7db2ff, 0 40px 60px -30px #000; }
 .stage-phone:not(.dragging):hover .phone-bezel { box-shadow: 0 0 0 1px #5a769f, 0 46px 66px -30px #000, 0 0 34px -6px rgba(64, 150, 255, .55); }
@@ -2817,7 +2817,7 @@ html { scrollbar-gutter: stable; text-rendering: optimizeLegibility; }
 .phone-foot {
   padding: 11px 6px 5px;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
 }
 .phone-foot strong {
   display: block;

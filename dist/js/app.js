@@ -90,6 +90,9 @@
     if (s.reads === undefined || s.reads === null) s.reads = 0;
     if (s.votes === undefined || s.votes === null) s.votes = 0;
     if (s.complete === undefined) s.complete = true;
+    if (s.id && Array.isArray(window.DARK_ROMANCE_RETAG_IDS) && window.DARK_ROMANCE_RETAG_IDS.indexOf(s.id) >= 0) {
+      s = Object.assign({}, s, { genre: "Dark Romance", tags: Array.isArray(s.tags) ? (s.tags.indexOf("dark romance") >= 0 ? s.tags : s.tags.concat(["dark romance"])) : ["dark romance"] });
+    }
     return s;
   }
   // Books with a Gutenberg id load their real text from /api/book-text on demand.
@@ -100,6 +103,13 @@
     if (s.cover && /^https:\/\/archive\.org\//.test(String(s.cover))) return true; // Internet Archive cover entries
     const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl || "";
     return /^\/api\/book-text\?gid=\d+/.test(String(tu));
+  }
+  // Only books with verified real cover art are shown. Placeholder covers are never rendered.
+  function hasAllowedCover(s) {
+    if (!Array.isArray(window.REAL_COVER_FILES) || !window.REAL_COVER_FILES.length) return true;
+    const c = String((s && s.cover) || "");
+    if (c.indexOf("assets/covers/") !== 0) return false;
+    return window.REAL_COVER_FILES.indexOf(c.split("/").pop()) >= 0;
   }
   // Heavy book batches load after first paint (see loadDeferredData at the end).
   const RAW_SEED = (window.STORIES || []).concat(
@@ -114,8 +124,10 @@
     window.MORE_REAL_STORIES || [],
     window.MORE_REAL_STORIES_2 || [],
     window.MORE_REAL_STORIES_3 || [],
-    window.MORE_REAL_STORIES_4 || []
+    window.MORE_REAL_STORIES_4 || [],
+    window.DARK_ROMANCE_BOOKS || []
   ).map(normalizeStory).filter((s) => {
+    if (!hasAllowedCover(s)) return false;
     if (isRemoteBook(s)) return true;
     if (!Array.isArray(window.TEXT_FILES) || !window.TEXT_FILES.length) return true;
     const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
@@ -165,6 +177,7 @@
     for (const raw of list) {
       const s = normalizeStory(raw);
       if (!s || !s.id || SEED_BY_ID.has(s.id) || seen.has(s.id)) continue;
+      if (!hasAllowedCover(s)) continue;
       // Only keep books whose real text file exists (remote Gutenberg books are always kept).
       if (!isRemoteBook(s) && Array.isArray(window.TEXT_FILES) && window.TEXT_FILES.length) {
         const tu = (s.chapters && s.chapters[0] && s.chapters[0].textUrl) || s.textUrl;
@@ -299,7 +312,6 @@
     "Fantasy Romance": { bg: "linear-gradient(140deg,#f3e8ff,#e0d4f7)", fg: "#6b3fa0", icon: gIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>') },
     "Psychological Thriller": { bg: "linear-gradient(140deg,#e8e8f0,#d4d4e4)", fg: "#2a2a4a", icon: gIcon('<path d="M13 2L4.5 13.5H11L10 22l9-12h-6.5L13 2z"/><circle cx="12" cy="12" r="9"/>') },
     "Contemporary Romance": { bg: "linear-gradient(140deg,#fde8f0,#f9d0e0)", fg: "#a8324c", icon: gIcon('<path d="M20.8 5.1a5.2 5.2 0 0 0-7.4 0L12 6.5l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.2l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/><circle cx="12" cy="12" r="3"/>') },
-    "Education": { bg: "linear-gradient(140deg,#e6f0ff,#cfe0fb)", fg: "#1f4a9a", icon: gIcon('<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 11v5c2 1.6 4 2.4 5 2.4s3-.8 5-2.4v-5"/><path d="M21 8v6"/>') },
     "Gaming": { bg: "linear-gradient(140deg,#ede7ff,#d8ccfa)", fg: "#4c2e9a", icon: gIcon('<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18.5" cy="13.5" r=".8" fill="currentColor"/>') },
     "Stocks & Money": { bg: "linear-gradient(140deg,#e4f5ea,#c9ebd6)", fg: "#17643a", icon: gIcon('<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-7"/><path d="M15 7h4v4"/>') },
     "Daily Life": { bg: "linear-gradient(140deg,#fff1de,#ffe0bd)", fg: "#8a4a12", icon: gIcon('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>') }
@@ -1966,7 +1978,7 @@
         </form>
         <div class="chips" role="group" aria-label="Filter by genre">
           <a class="chip ${!genre && !q ? "active" : ""}" href="#/browse">All genres</a>
-          ${GENRES.filter((g) => g !== "Education").map((g) => `<a class="chip ${activeGenre === g ? "active" : ""}" href="${urlFor({ genre: activeGenre === g ? "" : g })}">${esc(g)}</a>`).join("")}
+          ${GENRES.map((g) => `<a class="chip ${activeGenre === g ? "active" : ""}" href="${urlFor({ genre: activeGenre === g ? "" : g })}">${esc(g)}</a>`).join("")}
         </div>
       </div>
 
@@ -6784,12 +6796,6 @@
     }
   }
 
-  function viewEducation() {
-    // Education books were removed because their text was unreadable. Old links land on Home.
-    location.replace("#/home");
-    return "";
-  }
-
   function viewAsk() {
     return `<div class="container ask-page">
       <div class="page-head ask-head">
@@ -7010,6 +7016,8 @@
     }
     const page = ROUTE_ALIASES[rawPage] || rawPage;
     const isSearch = rawPage === "search";
+    // Education was removed from Inkwell. Old links land on Home with no error.
+    if (page === "education" || page === "study") { location.replace("#/home"); return; }
     document.body.classList.toggle("in-reader", page === "read");
     document.body.classList.toggle("in-browse", page === "browse");
     document.body.classList.toggle("ask-open", page === "ask");
@@ -7035,7 +7043,6 @@
     else if (page === "stats") html = viewStats();
     else if (page === "admin") html = viewAdmin();
     else if (page === "feedback") html = viewFeedback(route.params);
-    else if (page === "education" || page === "study") html = viewEducation(route.params);
     else if (page === "ask") html = viewAsk();
     else if (page === "friends") { html = viewFriends(route.params); setTimeout(() => { try { syncFriendRequests(); } catch (e) {} }, 0); }
     else if (page === "analytics") html = viewAnalytics();
@@ -7063,7 +7070,6 @@
     else if (page === "account") title = "Your account — Inkwell";
     else if (page === "stats") title = "Your stats — Inkwell";
     else if (page === "feedback") title = "Feedback — Inkwell";
-    else if (page === "education" || page === "study") title = "Education & reference books — Inkwell";
     else if (page === "friends") title = "Friends — Inkwell";
     else if (page === "ask") title = "Ask Inkwell — AI assistant";
     else if (page === "analytics") title = "Your data (this browser) — Inkwell";
@@ -7640,42 +7646,11 @@
   // Load the large book batches after first paint, then refresh the current page.
   window.__deferredDone = false;
   const DEFERRED_DATA = [
-    { src: "js/data-catalog-0.js", key: "CATALOG_BOOKS_0" },
-    { src: "js/data-more-books-5.js", key: "MORE_REAL_STORIES_5" },
-    { src: "js/data-more-books-6.js", key: "MORE_REAL_STORIES_6" },
-    { src: "js/data-more-books-7.js", key: "MORE_REAL_STORIES_7" },
-    { src: "js/data-more-books-8.js", key: "MORE_REAL_STORIES_8" },
-    { src: "js/data-more-books-9.js", key: "MORE_REAL_STORIES_9" },
-    { src: "js/data-more-books-10.js", key: "MORE_REAL_STORIES_10" },
-    { src: "js/data-more-books-11.js", key: "MORE_REAL_STORIES_11" },
-    { src: "js/data-more-books-12.js", key: "MORE_REAL_STORIES_12" },
-    { src: "js/data-more-books-13.js", key: "MORE_REAL_STORIES_13" },
-    { src: "js/data-more-books-14.js", key: "MORE_REAL_STORIES_14" },
-    { src: "js/data-more-books-15.js", key: "MORE_REAL_STORIES_15" },
-    { src: "js/data-more-books-16.js", key: "MORE_REAL_STORIES_16" },
-    { src: "js/data-more-books-17.js", key: "MORE_REAL_STORIES_17" },
-    { src: "js/data-more-books-18.js", key: "MORE_REAL_STORIES_18" },
-    { src: "js/data-more-books-19.js", key: "MORE_REAL_STORIES_19" },
-    { src: "js/data-more-books-20.js", key: "MORE_REAL_STORIES_20" },
-    { src: "js/data-more-books-21.js", key: "MORE_REAL_STORIES_21" },
-    { src: "js/data-more-books-22.js", key: "MORE_REAL_STORIES_22" },
-    { src: "js/data-more-books-23.js", key: "MORE_REAL_STORIES_23" },
-    { src: "js/data-more-books-24.js", key: "MORE_REAL_STORIES_24" },
-    { src: "js/data-more-books-25.js", key: "MORE_REAL_STORIES_25" },
-    { src: "js/data-more-books-26.js", key: "MORE_REAL_STORIES_26" },
-    { src: "js/data-more-books-27.js", key: "MORE_REAL_STORIES_27" },
-    { src: "js/data-more-books-28.js", key: "MORE_REAL_STORIES_28" },
-    { src: "js/data-more-books-29.js", key: "MORE_REAL_STORIES_29" },
-    { src: "js/data-more-books-30.js", key: "MORE_REAL_STORIES_30" },
-    { src: "js/data-more-books-31.js", key: "MORE_REAL_STORIES_31" },
-    { src: "js/data-more-books-32.js", key: "MORE_REAL_STORIES_32" },
-    { src: "js/data-more-books-33.js", key: "MORE_REAL_STORIES_33" },
+    { src: "js/data-library-1.js", key: "LIBRARY_EXTRA_BOOKS" },
   ];
-  // Extra 120k books (Internet Archive + Gutenberg) stay off the phone until the
-  // reader asks for them on the Browse page.
-  // Only batches that contain readable books are loaded. Empty placeholder files stay offline.
-  const GENRE_FILES = { "Stocks & Money": "STK" };
-  const GENRE_COUNTS = { STK: 1 };
+  // All books now have real cover art, so there are no extra placeholder batches to load.
+  const GENRE_FILES = {};
+  const GENRE_COUNTS = {};
   window.__genreFiles = GENRE_FILES;
   const __genreItems = {};
   Object.keys(GENRE_FILES).forEach((g) => {
@@ -7684,11 +7659,7 @@
     for (let n = 1; n <= GENRE_COUNTS[p]; n++) __genreItems[g].push({ src: "js/data-catalog-" + p + "-" + n + ".js", key: "CATALOG_BOOKS_" + p + "_" + n });
   });
   const EXTRA_DATA = [];
-  // New genre books come first, so "Load more books" adds them first.
-  Object.keys(__genreItems).forEach((g) => __genreItems[g].forEach((i) => EXTRA_DATA.push(i)));
-  [3, 6, 13, 14, 19, 23, 24, 32].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + n + ".js", key: "CATALOG_BOOKS_IA2_" + n }));
-  [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + n + ".js", key: "CATALOG_BOOKS_PG2_" + n }));
-  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false };
+  window.__catalogInfo = { extraLoaded: 0, extraTotal: 0, loading: false };
   window.__genrePending = function (g) { const l = __genreItems[g]; return !!(l && l.some((i) => !i.__loaded)); };
   function loadItems(items, onAllDone) {
     let left = items.length, finished = false;
@@ -7760,8 +7731,6 @@
         skipScrollReset = true;
         render();
       }
-      // Education never re-renders from background loads.
-      // (Its loader calls render when finished.)
     };
     const safeRun = () => { if (!document.hidden) run(); };
     if (immediate) safeRun();

@@ -865,3 +865,11 @@ EOF
 - Account deletion now removes social data.
 - Floating notification and chat buttons are 44 px on phones.
 - app.js v=442, CSS v=395, worker.js updated.
+
+### Loop 146 (Dec 28)
+- Removed all remaining Education code, metadata, CSS and data use; old Education links redirect to Home.
+- Replaced placeholder and missing covers with a real-cover-only library of 873 books. Added 24 Standard Ebooks covers and removed Gutenberg geometric covers.
+- Added a Dark Romance shelf with 33 books (21 new gothic/sensation novels with real covers and full Gutenberg text, 12 classics retagged).
+- Made the site faster: one 310-book starter bundle, one 542-book deferred bundle, trimmed chapter/count/text lists, no placeholder load-more batches.
+- Verified reading page turns, chapter link, stats page, all 15 site themes, covers, and Education redirect locally.
+- app.js v=443, CSS v=396, data v=156.

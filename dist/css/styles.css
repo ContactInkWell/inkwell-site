@@ -13285,30 +13285,6 @@ html body #ai-chat-panel.ai-chat-page { height: clamp(280px, calc(100vh - 400px)
 .extra-books-bar .btn[disabled] { opacity: .7; cursor: progress; }
 @media (max-width: 700px) { .extra-books-bar .btn { width: 100%; } }
 
-/* ============ Education & study section ============ */
-.edu-promo-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(135deg, rgba(230,240,255,.75), rgba(255,255,255,.55)); text-decoration: none; color: inherit; }
-.edu-promo-card:hover { transform: translateY(-2px); }
-.edu-promo-icon { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(140deg,#e6f0ff,#cfe0fb); color: #1f4a9a; }
-.edu-promo-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
-.edu-promo-text strong { font-size: 15px; }
-.edu-promo-text .muted { font-size: 13px; }
-body.site-dark .edu-promo-card { background: linear-gradient(135deg, rgba(30,50,90,.65), rgba(25,28,40,.55)); border-color: rgba(255,255,255,.12); }
-.edu-hero { padding: 18px 0 6px; }
-.edu-hero h1 { margin: 4px 0 8px; }
-.edu-filters { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
-.edu-filter-row { display: flex; align-items: flex-start; gap: 10px; }
-.edu-filter-label { flex: 0 0 62px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 9px; }
-.edu-filter-row .chips { flex: 1 1 auto; min-width: 0; }
-.edu-filter-row .chip { min-height: 36px; display: inline-flex; align-items: center; }
-.education-page .grid { margin-top: 6px; }
-@media (max-width: 700px) {
-  .edu-promo-card { flex-wrap: wrap; }
-  .edu-promo-card .btn { width: 100%; min-height: 44px; }
-  .edu-filter-row { flex-direction: column; gap: 4px; }
-  .edu-filter-label { padding-top: 0; }
-  .edu-filter-row .chip { min-height: 44px; }
-}
-
 /* Liquid glass AI chat panel */
 html body #ai-chat-panel {
   background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.10)) !important;

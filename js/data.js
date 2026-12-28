@@ -8,13 +8,12 @@ window.GENRES = [
   "Science Fiction",
   "Poetry",
   "Romance",
+  "Dark Romance",
   "Horror",
   "Mystery",
   "Adventure",
   "Historical Fiction",
   "Classics",
-  "History",
-  "Philosophy",
   "Teen Fiction",
   "Biography",
   "Thriller",
@@ -22,25 +21,24 @@ window.GENRES = [
 ];
 
 window.GENRE_COUNTS = {
-    "Adventure": 2616,
-    "Biography": 154,
-    "Classics": 381,
-    "Drama": 4845,
-    "Fantasy": 1022,
-    "Historical Fiction": 432,
-    "History": 71,
-    "Horror": 261,
-    "Humor": 1279,
-    "Mystery": 1565,
-    "Non-fiction": 1564,
-    "Philosophy": 63,
-    "Poetry": 591,
+    "Adventure": 143,
+    "Biography": 1,
+    "Classics": 3,
+    "Dark Romance": 33,
+    "Drama": 119,
+    "Fantasy": 97,
+    "Historical Fiction": 90,
+    "Horror": 25,
+    "Humor": 72,
+    "Mystery": 100,
+    "Non-fiction": 27,
+    "Poetry": 5,
     "Psychological Thriller": 1,
-    "Romance": 1286,
-    "Science Fiction": 1508,
-    "Teen Fiction": 107,
-    "Thriller": 19
-};;
+    "Romance": 76,
+    "Science Fiction": 64,
+    "Teen Fiction": 9,
+    "Thriller": 8
+};
 
 window.MOTIFS = {
   contour:

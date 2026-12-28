@@ -655,3 +655,11 @@
 - Feedback works signed out; account deletion cleans social data.
 - Phone floating buttons are 44 px.
 - app.js v=442, CSS v=395, worker.js updated.
+
+## Loop 146 (Dec 28) — seed: `real-covers-and-dark-romance`
+- Education fully removed; old links redirect to Home.
+- Library trimmed to 873 books with real cover art; Gutenberg placeholders and missing covers hidden.
+- Added 33 Dark Romance books with real covers and full text (24 new Standard Ebooks cover files).
+- Faster startup: one starter bundle, one deferred bundle, trimmed data lists; no extra placeholder batches.
+- Verified page turns, stats, all 15 site themes and Education redirect locally.
+- app.js v=443, CSS v=396, data v=156.

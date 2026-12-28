@@ -873,3 +873,12 @@ EOF
 - Made the site faster: one 310-book starter bundle, one 542-book deferred bundle, trimmed chapter/count/text lists, no placeholder load-more batches.
 - Verified reading page turns, chapter link, stats page, all 15 site themes, covers, and Education redirect locally.
 - app.js v=443, CSS v=396, data v=156.
+
+### Loop 147 (Dec 28)
+- Metadata/genre repair marathon across 59 catalog data files (59,105 books).
+- Reclassified 11,908 genres using improved title/subject keyword classifier; mapped non-standard genres (Stocks & Money, History, Philosophy) to standard genres.
+- Normalized 40,772 author names (Last, First -> First Last); cleaned 811 titles; normalized tags and removed 3,130 conflicting genre tags.
+- Nulled 14,092 missing local cover paths so palette fallback renders; 0 missing covers/tags in health report.
+- Logged 2,293 duplicate groups to tmp/duplicate-report.json without deleting records.
+- Chapter-1 sampling: 82 books across 17 genres, 0 missing text, 0 missing covers after repair.
+- app.js v=446, CSS v=396, data v=157.

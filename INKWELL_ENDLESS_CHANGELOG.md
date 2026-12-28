@@ -663,3 +663,9 @@
 - Faster startup: one starter bundle, one deferred bundle, trimmed data lists; no extra placeholder batches.
 - Verified page turns, stats, all 15 site themes and Education redirect locally.
 - app.js v=443, CSS v=396, data v=156.
+
+## Loop 147 (Dec 28) — seed: `metadata-genre-repair-marathon`
+- Repaired metadata across 59 catalog files (59,105 books): 11,908 genre reclassifications, 40,772 author normalizations, 811 title cleanups, 3,130 conflicting tags removed, 14,092 missing covers nulled.
+- 2,293 duplicate groups logged without silent merges.
+- Health report: 0 missing covers/tags, all genre tags present; 82 sampled books open chapter 1.
+- app.js v=446, CSS v=396, data v=157.

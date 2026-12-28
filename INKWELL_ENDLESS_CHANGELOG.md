@@ -686,3 +686,7 @@
 ## Loop 151 (Dec 28) — seed: `home-curation`
 - Guarded home/browse sorts against NaN reads/votes.
 - app.js v=450.
+
+## Loop 152 (Dec 28) — seed: `bug-hunt`
+- Filter conflicting genre tags; dedupe bookmarks.
+- app.js v=451.

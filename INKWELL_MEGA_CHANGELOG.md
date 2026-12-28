@@ -899,3 +899,7 @@ EOF
 ### Loop 151 (Dec 28)
 - Home: guarded trending/recommendation sorts against NaN reads/votes.
 - app.js v=450.
+
+### Loop 152 (Dec 28)
+- Story page: filter conflicting genre tags; dedupe bookmarks.
+- app.js v=451.

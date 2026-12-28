@@ -343,3 +343,4 @@
 | 198 | Friends/chat lacked report action and nav unread badge; mobile keyboard could cover chat input | Fixed | Added Report button in chat header (blocks + records); unread badge on Friends nav icon; visualViewport handling to keep chat input visible. app.js v=448. |
 | 199 | Reader progress could be lost on refresh/crash; site theme FOUC on load | Fixed | Added beforeunload progress save (chapter + page) and an inline site-mode script to set body.site-dark before paint. app.js v=449. |
 | 200 | Home trending/recommendation sorts could produce NaN when reads/votes missing | Fixed | Guarded all home/browse sorts with (reads||0)/(votes||0). app.js v=450. |
+| 201 | Story page showed conflicting genre tags (e.g. fantasy on a Horror book) and duplicate bookmarks | Fixed | Filter conflicting genre tags at render; dedupe bookmarks on same chapter+page. app.js v=451. |

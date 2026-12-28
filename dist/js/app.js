@@ -1035,6 +1035,8 @@
         const percent = total > 1 ? Math.round((p / (total - 1)) * 100) : 100;
         if (!state.bookmarks) state.bookmarks = {};
         if (!state.bookmarks[sid]) state.bookmarks[sid] = [];
+        // Remove any duplicate bookmark on the same chapter+page.
+        state.bookmarks[sid] = state.bookmarks[sid].filter((b) => !(b.chapter === idx && b.page === p));
         state.bookmarks[sid].unshift({ chapter: idx, percent: percent, page: p, style: style, color: color, at: Date.now() });
         state.bookmarks[sid] = state.bookmarks[sid].slice(0, 20);
         persist("bookmarks");
@@ -2112,7 +2114,9 @@
             ${s.mine ? `<a class="btn btn-ghost btn-lg" href="#/write?story=${s.id}">${ICON.plus} Add a chapter</a><button type="button" class="btn btn-ghost btn-lg btn-danger" data-action="delete-story" data-story="${s.id}">${ICON.trash} Delete</button>` : ""}
           </div>
           <div class="tags">
-            ${(s.tags || []).map((t) => `<a class="tag" href="#/browse?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join("")}
+            ${(s.tags || []).filter((t) => { const tl = String(t).toLowerCase(); const gl = String(s.genre || "").toLowerCase(); // drop tags that name a different genre than this book's genre
+              if (GENRES.map((g) => g.toLowerCase()).indexOf(tl) >= 0 && tl !== gl) return false;
+              return true; }).map((t) => `<a class="tag" href="#/browse?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join("")}
           </div>
         </div>
       </section>

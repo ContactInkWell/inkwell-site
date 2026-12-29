@@ -13343,3 +13343,17 @@ body[data-site-theme="xmas"] .ai-chat-head {
 .ill-figure img { width: 100%; height: auto; border-radius: 8px; }
 .ill-figure figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
+
+/* Browse: smaller book cards in genre and search results */
+.browse-page .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 18px 14px !important; }
+.browse-page .card { padding: 8px 8px 10px !important; border-radius: 16px !important; }
+.browse-page .card-title { font-size: 14px; line-height: 1.25; }
+.browse-page .card-author { font-size: 12px; }
+.browse-page .card-meta { font-size: 11px; }
+@media (max-width: 1024px) {
+  .browse-page .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) !important; gap: 14px 10px !important; }
+  .browse-page .card-title { font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .browse-page .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; gap: 12px 8px !important; }
+}

@@ -347,3 +347,5 @@
 | 202 | Browse results-count said "(of N loaded)" implying fewer than available | Fixed | Wording changed to "(of N total)". app.js v=452. |
 | 203 | Story page listed duplicate bookmarks (same chapter+page) despite earlier dedup commit | Fixed | Render now dedupes bookmarks by chapter+page on story page and reader. app.js v=453. |
 | 204 | Dark Romance shelf showed only 45 of 220 retagged titles because 196 lack verified covers | Improved | Added 33 gothic/sensation/horror titles that pass the verified-cover filter (220 → 253 retag IDs; shelf ~77). data-dark-romance.js v=4. |
+| 205 | Browse showed only ~566 books; the big catalog batches never loaded after the cover cleanup | Fixed | Restored EXTRA_DATA batches (data-catalog-0, PG2, IA2, STK) and auto-load them on Browse in waves; accept real Gutenberg / Internet Archive / Open Library covers. Library shows ~40,900 books. app.js v=455. |
+| 206 | Book cards in Browse and genre pages were too large on desktop (240px+ wide) | Fixed | Added `.browse-page .grid` sizing: 150px desktop, 112px tablet, 96px phone, with smaller card text. styles.css v=398. |

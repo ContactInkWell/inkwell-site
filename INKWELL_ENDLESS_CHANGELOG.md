@@ -698,3 +698,9 @@
 ## Loop 154 (Dec 28) — seed: `dark-romance-more`
 - Added 33 more gothic / sensation / dark titles with verified covers to the Dark Romance shelf (220 → 253 retag IDs; visible shelf 45 → ~77).
 - data-dark-romance.js v=4; synced to dist/ and freebuff-sites-build/.
+
+## Loop 155 (Dec 29) — seed: `catalog-back`
+- Restored the main catalog in Browse: 21 extra batches (Gutenberg PG2, local-cover classics, Internet Archive records) load in the background in small waves. Total library back to ~40,900 books (was ~566).
+- Remote covers from Project Gutenberg, Internet Archive and Open Library now pass the cover check.
+- Browse and genre result cards are smaller (150px desktop, 112px tablet, 96px phone).
+- app.js v=455, styles.css v=398.

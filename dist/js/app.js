@@ -106,8 +106,10 @@
   }
   // Only books with verified real cover art are shown. Placeholder covers are never rendered.
   function hasAllowedCover(s) {
-    if (!Array.isArray(window.REAL_COVER_FILES) || !window.REAL_COVER_FILES.length) return true;
     const c = String((s && s.cover) || "");
+    // Real cover art served by Project Gutenberg, Internet Archive or Open Library.
+    if (/^https:\/\/(www\.gutenberg\.org\/cache\/epub\/|archive\.org\/services\/img\/|covers\.openlibrary\.org\/)/.test(c)) return true;
+    if (!Array.isArray(window.REAL_COVER_FILES) || !window.REAL_COVER_FILES.length) return true;
     if (c.indexOf("assets/covers/") !== 0) return false;
     return window.REAL_COVER_FILES.indexOf(c.split("/").pop()) >= 0;
   }
@@ -6766,13 +6768,18 @@
               const cur = parseHash();
               if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }
             });
-          } else if (gp && window.__catalogInfo && !(allStories().some((s) => s.genre === gp))) {
-            try {
-              window.__loadMoreBooks(window.__catalogInfo.extraTotal, () => {
+          } else if (window.__catalogInfo && window.__catalogInfo.extraTotal && window.__catalogInfo.extraLoaded < window.__catalogInfo.extraTotal) {
+            // Fill the library in the background in small waves, then refresh Browse once.
+            const loadRest = () => {
+              const info = window.__catalogInfo;
+              if (!info || info.extraLoaded >= info.extraTotal) {
                 const cur = parseHash();
-                if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }
-              });
-            } catch (e) {}
+                if ((cur.parts[0] || "") === "browse") { skipScrollReset = true; render(); }
+                return;
+              }
+              try { window.__loadMoreBooks(4, loadRest); } catch (e) {}
+            };
+            loadRest();
           }
         } catch (e) {}
       }, 40);
@@ -7695,8 +7702,13 @@
     __genreItems[g] = [];
     for (let n = 1; n <= GENRE_COUNTS[p]; n++) __genreItems[g].push({ src: "js/data-catalog-" + p + "-" + n + ".js", key: "CATALOG_BOOKS_" + p + "_" + n });
   });
+  // Main catalog batches: Gutenberg books with real text, local-cover classics, and Internet Archive cover records.
   const EXTRA_DATA = [];
-  window.__catalogInfo = { extraLoaded: 0, extraTotal: 0, loading: false };
+  EXTRA_DATA.push({ src: "js/data-catalog-0.js", key: "CATALOG_BOOKS_0" });
+  [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + n + ".js", key: "CATALOG_BOOKS_PG2_" + n }));
+  [3, 6, 13, 14, 19, 23, 24, 32].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + n + ".js", key: "CATALOG_BOOKS_IA2_" + n }));
+  EXTRA_DATA.push({ src: "js/data-catalog-STK-1.js", key: "CATALOG_BOOKS_STK_1" });
+  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false };
   window.__genrePending = function (g) { const l = __genreItems[g]; return !!(l && l.some((i) => !i.__loaded)); };
   function loadItems(items, onAllDone) {
     let left = items.length, finished = false;

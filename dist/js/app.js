@@ -1792,7 +1792,7 @@
     const placeShort = acc ? [acc.city, acc.country].filter(Boolean).join(", ") : "";
     const eyebrow = acc ? greetingWord(hour) + ", " + String(acc.name || "reader").split(" ")[0] : "Stories that stay with you";
     const totalNow = libraryCount();
-    const countLabel = window.__deferredDone ? totalNow.toLocaleString() + " stories" : (stories.length > 1000 ? stories.length.toLocaleString() + " stories" : "Loading library…");
+    const countLabel = totalNow.toLocaleString() + " stories";
     const noteText = placeShort
       ? "<span class=\"hero-note-part\">Reading from <strong>" + esc(placeShort) + "</strong></span> <span class=\"hero-note-part\">· " + countLabel + " · " + activeGenres.length + " genres</span>"
       : "<span class=\"hero-note-part\">" + countLabel + " · " + activeGenres.length + " genres · free to read</span>";
@@ -1814,7 +1814,7 @@
 
 
       <section class="library-strip" aria-label="InkWell library stats">
-        <div class="ls-item"><strong>${fmt(stories.length)}</strong><span>books</span></div>
+        <div class="ls-item"><strong>${fmt(totalNow)}</strong><span>books</span></div>
         <div class="ls-item"><strong>${activeGenres.length}</strong><span>genres</span></div>
         <div class="ls-item"><strong>${fmt(authorCount)}</strong><span>authors</span></div>
         <div class="ls-item"><strong>${fmt(totalReads)}</strong><span>reads</span></div>
@@ -7680,7 +7680,8 @@
     window.addEventListener("hashchange", () => { setTimeout(reveal, 50); });
   })();
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js?v=217").catch(() => {});
+    // Versioned URL so a new deploy always replaces the old service worker (and its old cached script).
+    navigator.serviceWorker.register("/sw.js?v=220").then((reg) => { try { reg.update(); } catch (e) {} }).catch(() => {});
   }
   // PWA install prompt (Android/Chrome/Edge) plus a clear iOS Safari hint.
   function showInstallButtons(show) {
@@ -8453,16 +8454,19 @@
 
     let aiBusy = false;
     let aiAbort = null;
+    let aiBusySince = 0;
     let lastQuestion = "";
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (aiBusy) return;
+      // Never stay stuck on "Thinking…": allow a retry if the last try took over a minute.
+      if (aiBusy) { if (Date.now() - aiBusySince < 60000) return; aiBusy = false; }
       const input = form.querySelector('input[name="q"]');
       const q = (input.value || "").trim();
       if (!q) return;
       lastQuestion = q;
       if (!navigator.onLine) { addMsg("You're offline. The book assistant needs a connection for new answers, but you can still browse your saved books.", "bot"); return; }
       aiBusy = true;
+      aiBusySince = Date.now();
       aiAbort = new AbortController();
       if (cancelBtn) cancelBtn.hidden = false;
       addMsg(q, "user");
@@ -8498,12 +8502,18 @@
         // Try the LLM chat API first for natural conversation.
         let chatOk = false;
         try {
-          const chatRes = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: history.slice(-8), book: (aiCurrentBook() && aiCurrentBook().title) || null }),
-            signal: aiAbort ? aiAbort.signal : undefined
-          });
+          const wc = new AbortController();
+          const wTimer = setTimeout(() => wc.abort(), 9000);
+          if (aiAbort) aiAbort.signal.addEventListener("abort", () => wc.abort(), { once: true });
+          let chatRes;
+          try {
+            chatRes = await fetch("/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ messages: history.slice(-8), book: (aiCurrentBook() && aiCurrentBook().title) || null }),
+              signal: wc.signal
+            });
+          } finally { clearTimeout(wTimer); }
           if (chatRes.ok) {
             const chatData = await chatRes.json();
             if (chatData && chatData.reply) {
@@ -8519,8 +8529,8 @@
           const sys = "You are Inkwell, a calm bookish assistant in the Inkwell library app. Voice: calm, bookish, Gen-Z editorial. Premium and minimal. The library holds about 41,000 free titles. Answer any question well in simple English, 2 to 6 sentences. Think carefully. If unsure, say so. Never invent book titles, authors or quotes. Only suggest real books.";
           const msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 1200) })));
           const apis = [
-            { url: "https://text.pollinations.ai/openai", model: "openai" },
-            { url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" }
+            { url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" },
+            { url: "https://text.pollinations.ai/openai", model: "openai" }
           ];
           for (let u = 0; u < apis.length && !chatOk; u++) {
             try {

@@ -13490,3 +13490,45 @@ body[data-site-theme="xmas"] .ai-chat-head {
 /* 3. Card meta stays on one line: keep "min read" with the time */
 .card-meta { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; gap: 4px !important; }
 .card-meta span { white-space: nowrap; }
+
+/* 4. AI chat button: liquid glass again (light + dark), not solid orange */
+html body #ai-chat-fab,
+html body .ai-chat-fab {
+  background:
+    radial-gradient(120% 90% at 28% 18%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .10)) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06) !important;
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.06) !important;
+  border: 1px solid rgba(255, 255, 255, .5) !important;
+  box-shadow:
+    0 16px 36px -14px rgba(24, 14, 6, .42),
+    0 0 0 1px rgba(255, 255, 255, .16),
+    inset 0 1px 0 rgba(255, 255, 255, .75),
+    inset 0 -8px 14px rgba(255, 255, 255, .12) !important;
+  color: #3a2a1c !important;
+  overflow: visible !important;
+}
+html body #ai-chat-fab::before {
+  display: none !important;
+}
+html body #ai-chat-fab svg {
+  color: #3a2a1c !important;
+  stroke: #3a2a1c !important;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .6));
+}
+html body.site-dark #ai-chat-fab,
+html body.site-dark .ai-chat-fab {
+  background:
+    radial-gradient(120% 90% at 28% 18%, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)) !important;
+  border: 1px solid rgba(255, 255, 255, .26) !important;
+  box-shadow:
+    0 18px 38px -14px rgba(0, 0, 0, .65),
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 -8px 14px rgba(255, 255, 255, .05) !important;
+  color: #ffffff !important;
+}
+html body.site-dark #ai-chat-fab svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}

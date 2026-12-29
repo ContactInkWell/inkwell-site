@@ -645,34 +645,39 @@ async function tryWorkersAI(env, systemPrompt, clean) {
 }
 
 const NO_KEY_PROVIDERS = [
-  { name: "pollinations", url: "https://text.pollinations.ai/openai", model: "openai" },
   { name: "apisfreellm", url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" },
+  { name: "pollinations", url: "https://text.pollinations.ai/openai", model: "openai" },
   { name: "ovh", url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", model: "gpt-oss-120b" }
 ];
 
+async function tryOneNoKey(p, systemPrompt, clean) {
+  try {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 12000);
+    const res = await fetch(p.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: p.model,
+        messages: [{ role: "system", content: systemPrompt }].concat(clean),
+        temperature: 0.3,
+        max_tokens: 320
+      }),
+      signal: ac.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const reply = ((((data.choices || [])[0] || {}).message || {}).content || "").trim();
+    if (reply) return { reply: reply, model: p.model, tier: "free" };
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+// Race all free providers at once so one slow or blocked provider cannot hold up the answer.
 async function tryNoKeyProviders(systemPrompt, clean) {
-  for (const p of NO_KEY_PROVIDERS) {
-    try {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 15000);
-      const res = await fetch(p.url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: p.model,
-          messages: [{ role: "system", content: systemPrompt }].concat(clean),
-          temperature: 0.3,
-          max_tokens: 256
-        }),
-        signal: ac.signal
-      });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const reply = ((((data.choices || [])[0] || {}).message || {}).content || "").trim();
-      if (reply) return { reply: reply, model: p.model, tier: "free" };
-    } catch (e) { /* try next */ }
-  }
+  const results = await Promise.all(NO_KEY_PROVIDERS.map((p) => tryOneNoKey(p, systemPrompt, clean)));
+  for (const r of results) { if (r && r.reply) return r; }
   return null;
 }
 

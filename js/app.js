@@ -8529,6 +8529,9 @@
           const sys = "You are Inkwell, a calm bookish assistant in the Inkwell library app. Voice: calm, bookish, Gen-Z editorial. Premium and minimal. The library holds about 41,000 free titles. Answer any question well in simple English, 2 to 6 sentences. Think carefully. If unsure, say so. Never invent book titles, authors or quotes. Only suggest real books.";
           const msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 1200) })));
           const apis = [
+            { url: "https://flm.stonech.at/v1/chat/completions", model: "auto" },
+            { url: "https://api.apiaifree.com/v1/chat/completions", model: "free-ai" },
+            { url: "https://ai-gateway.kilo.ai/api/v1/chat/completions", model: "kilo-auto/free" },
             { url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" },
             { url: "https://text.pollinations.ai/openai", model: "openai" }
           ];

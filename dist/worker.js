@@ -645,6 +645,9 @@ async function tryWorkersAI(env, systemPrompt, clean) {
 }
 
 const NO_KEY_PROVIDERS = [
+  { name: "flm", url: "https://flm.stonech.at/v1/chat/completions", model: "auto" },
+  { name: "apiaifree", url: "https://api.apiaifree.com/v1/chat/completions", model: "free-ai" },
+  { name: "kilo", url: "https://ai-gateway.kilo.ai/api/v1/chat/completions", model: "kilo-auto/free" },
   { name: "apisfreellm", url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" },
   { name: "pollinations", url: "https://text.pollinations.ai/openai", model: "openai" },
   { name: "ovh", url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", model: "gpt-oss-120b" }

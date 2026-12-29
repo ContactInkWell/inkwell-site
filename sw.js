@@ -1,5 +1,5 @@
 // Inkwell service worker: offline reading support.
-const CACHE = "inkwell-v218";
+const CACHE = "inkwell-v219";
 const SHELL = [
   "/",
   "/index.html",

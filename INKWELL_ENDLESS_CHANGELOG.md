@@ -709,3 +709,11 @@
 - Catalog batches now load once per browser session and the loaded list is saved in sessionStorage. Reloading Browse in the same session does not download the 21 batches again; the service worker still caches the files.
 - Browse stage fix for phones: the three top books no longer overlap. They are one clean row of 3, no rotation or float animation, and no side scroll.
 - app.js v=457, styles.css v=399.
+
+## Loop 157 (Dec 29) — seed: `book-look-and-ai`
+- Reader pages look like real paper book pages: cream paper, book board edges, deep gutter shadow, text fading into the spine, uppercase running heads and page numbers.
+- Phone Browse: top books float softly again without overlap. Card meta keeps "min read" on one line.
+- Book count shows the full library (40,935) even before catalog batches finish loading; real total is saved for later visits.
+- AI chat fixed: worker now uses working free text APIs (Pollinations /openai POST, then apisfreellm). Client fallback uses the same POST APIs.
+- AI image prompt improved with an art style and 768x768 output.
+- app.js v=458, styles.css v=400, sw cache v219.

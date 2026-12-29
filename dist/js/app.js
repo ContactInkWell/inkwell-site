@@ -752,6 +752,20 @@
       .map((s) => Object.assign({}, s, { mine: true, author: { name: "You", handle: "you" } }))
       .concat(SEED);
   }
+  // Full library count, even before the background catalog batches finish loading.
+  const CATALOG_TOTAL_HINT = 40935;
+  function libraryCount() {
+    const loaded = allStories().length;
+    const info = window.__catalogInfo;
+    const allLoaded = !!(info && info.extraTotal && info.extraLoaded >= info.extraTotal);
+    let stored = 0;
+    try { stored = parseInt(localStorage.getItem("inkwell:libraryTotal") || "0", 10) || 0; } catch (e) {}
+    if (allLoaded) {
+      if (loaded > stored) { try { localStorage.setItem("inkwell:libraryTotal", String(loaded)); } catch (e) {} }
+      return loaded;
+    }
+    return Math.max(loaded, stored, CATALOG_TOTAL_HINT);
+  }
 
   // Small edit-distance helper for forgiving search typos.
   function editDistance(a, b) {
@@ -1777,8 +1791,8 @@
     const favText = acc && acc.genres && acc.genres.length ? acc.genres.slice(0, 2).join(" & ") : "";
     const placeShort = acc ? [acc.city, acc.country].filter(Boolean).join(", ") : "";
     const eyebrow = acc ? greetingWord(hour) + ", " + String(acc.name || "reader").split(" ")[0] : "Stories that stay with you";
-    const hasMoreBooks = window.__catalogInfo && window.__catalogInfo.extraLoaded < window.__catalogInfo.extraTotal;
-    const countLabel = window.__deferredDone ? stories.length.toLocaleString() + (hasMoreBooks ? "+ stories in Browse" : " stories") : (stories.length > 1000 ? stories.length.toLocaleString() + "+ stories" : "Loading library…");
+    const totalNow = libraryCount();
+    const countLabel = window.__deferredDone ? totalNow.toLocaleString() + " stories" : (stories.length > 1000 ? stories.length.toLocaleString() + " stories" : "Loading library…");
     const noteText = placeShort
       ? "<span class=\"hero-note-part\">Reading from <strong>" + esc(placeShort) + "</strong></span> <span class=\"hero-note-part\">· " + countLabel + " · " + activeGenres.length + " genres</span>"
       : "<span class=\"hero-note-part\">" + countLabel + " · " + activeGenres.length + " genres · free to read</span>";
@@ -2023,7 +2037,7 @@
         <p class="stage-brand"><span class="stage-dot" aria-hidden="true"></span>Inkwell · Browse</p>
         <h2><span>Pick a book.</span><span>Open a world.</span></h2>
         <p class="stage-sub">${picks.length === 1 ? "One book stands on the shelf. Open it to start reading." : picks.length + " books stand on the shelf. Choose one to open its story."}</p>
-        <p class="stage-hint">${allStories().length} books <span>·</span> ${GENRES.filter((g) => allStories().some((s) => s.genre === g)).length} genres <span>·</span> free to read</p>
+        <p class="stage-hint">${libraryCount().toLocaleString()} books <span>·</span> ${GENRES.filter((g) => allStories().some((s) => s.genre === g)).length} genres <span>·</span> free to read</p>
       </div>
       <div class="stage-phones">${phones}</div>
     </section>`;
@@ -8464,7 +8478,9 @@
       const prompt = imgMatch[1].trim().slice(0, 200);
       if (!prompt) { addMsg("Tell me what to draw, for example: make an image of a dragon reading a book.", "bot"); aiBusy = false; if (cancelBtn) cancelBtn.hidden = true; return; }
       const seed = Date.now();
-      const imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=384&height=384&nologo=true&seed=" + seed;
+      // Better art: add a rich illustration style and render at a larger size.
+      const artPrompt = prompt + ", gorgeous book illustration, painterly, rich warm colors, soft dramatic lighting, fine detail, cinematic composition, high quality";
+      const imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(artPrompt) + "?width=768&height=768&nologo=true&seed=" + seed;
       // Free image tier allows one image every ~45 seconds per IP; show a wait hint.
       addMsg("Generating an image of " + prompt + "… (the free image service allows one image every 45 seconds, so please wait if it does not appear).\n![image](" + imgUrl + ")", "bot");
       history.push({ role: "assistant", content: "Image: " + prompt });
@@ -8498,21 +8514,26 @@
             }
           }
         } catch (e) { /* fall through */ }
-        // Free fallback (no API key needed): Pollinations text API with a system prompt.
+        // Free fallback (no API key needed): free OpenAI-compatible text APIs.
         if (!chatOk) {
-          const sys = "You are Inkwell, a calm bookish assistant in the Inkwell library app. Voice: calm, bookish, Gen-Z editorial. Premium and minimal. The library holds about 59,000 free titles. Answer in simple English, 2 to 6 sentences. Think carefully. If unsure, say so. Never invent book titles, authors or quotes. Only suggest real books.";
-          const past = history.slice(-3, -1).map((m) => (m.role === "user" ? "User: " : "Assistant: ") + String(m.content || "").slice(0, 240)).join("\n");
-          const full = (past ? past + "\n" : "") + "User: " + q;
-          const urls = [
-            "https://text.pollinations.ai/" + encodeURIComponent(full) + "?model=openai&system=" + encodeURIComponent(sys) + "&temperature=0.4",
-            "https://text.pollinations.ai/" + encodeURIComponent(q) + "?system=" + encodeURIComponent(sys)
+          const sys = "You are Inkwell, a calm bookish assistant in the Inkwell library app. Voice: calm, bookish, Gen-Z editorial. Premium and minimal. The library holds about 41,000 free titles. Answer any question well in simple English, 2 to 6 sentences. Think carefully. If unsure, say so. Never invent book titles, authors or quotes. Only suggest real books.";
+          const msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 1200) })));
+          const apis = [
+            { url: "https://text.pollinations.ai/openai", model: "openai" },
+            { url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" }
           ];
-          for (let u = 0; u < urls.length && !chatOk; u++) {
+          for (let u = 0; u < apis.length && !chatOk; u++) {
             try {
-              const pr = await fetch(urls[u], { signal: aiAbort ? aiAbort.signal : undefined });
+              const pr = await fetch(apis[u].url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ model: apis[u].model, messages: msgs, temperature: 0.5, max_tokens: 500 }),
+                signal: aiAbort ? aiAbort.signal : undefined
+              });
               if (pr.ok) {
-                const txt = (await pr.text()).trim();
-                if (txt && txt.length > 4 && !/^\s*\{/.test(txt)) { finalAnswer = txt.slice(0, 1400); chatOk = true; }
+                const data = await pr.json();
+                const txt = String((((data.choices || [])[0] || {}).message || {}).content || "").trim();
+                if (txt && txt.length > 4) { finalAnswer = txt.slice(0, 1400); chatOk = true; }
               }
             } catch (e) { /* try next */ }
           }

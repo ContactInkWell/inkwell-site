@@ -351,3 +351,8 @@
 | 206 | Book cards in Browse and genre pages were too large on desktop (240px+ wide) | Fixed | Added `.browse-page .grid` sizing: 150px desktop, 112px tablet, 96px phone, with smaller card text. styles.css v=398. |
 | 207 | Browse re-downloaded all 21 catalog batches (~25 MB) on every visit | Fixed | Batches load once per session; loaded keys saved in sessionStorage (`inkwell:catalogLoaded:v1`) and checked on load. Same-session visits skip the downloads. app.js v=457. |
 | 208 | Browse top 3 books overlapped on phones (two covered part of the middle book, labels collided) | Fixed | Phone CSS: 3-column row at 31% width, no rotation/float, smaller foot text. Verified at 390px: gaps of 14px and 10px, 0 horizontal overflow. styles.css v=399. |
+| 209 | AI chat always said "Chat service is busy" (all free providers in worker were dead) | Fixed | Replaced dead providers with working free text APIs: Pollinations `/openai` POST first, then apisfreellm. Client fallback uses the same POST calls. Worker + app.js v=458. |
+| 210 | Browse stage showed "873 BOOKS" before catalog batches loaded | Fixed | Count now shows the full library total (saved to localStorage after the first full load). |
+| 211 | Top books stopped moving on phone Browse | Fixed | Restored gentle float animation (phoneFloatSoft) without overlap. |
+| 212 | "min read" wrapped to a new line in small book cards | Fixed | `.card-meta` now stays on one line with ellipsis. |
+| 213 | Reader pages looked flat, not like a real book | Improved | Real paper styling: cream paper, book edges, deep gutter, text fade into spine, printed running heads, page numbers. |

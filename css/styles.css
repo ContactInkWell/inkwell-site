@@ -13372,3 +13372,121 @@ body[data-site-theme="xmas"] .ai-chat-head {
   .browse-stage .phone-foot strong { font-size: 10px !important; }
   .browse-stage .phone-foot span { font-size: 9px !important; }
 }
+
+/* ============================================================
+   v160 — real book pages + small fixes
+   ============================================================ */
+
+/* 1. Real paper book: cream pages, deep gutter, page edges, text bending into the spine */
+.reader:not(.theme-dark) .book-spread {
+  gap: 0 !important;
+  filter: drop-shadow(0 28px 38px rgba(60, 40, 18, .32));
+}
+.reader:not(.theme-dark) .book-spread::before {
+  inset: -9px -11px -13px;
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, #4a3018 0%, #7a5530 7%, #5b3c1f 50%, #7d5832 93%, #452c14 100%);
+  box-shadow: 0 36px 60px -34px rgba(30, 18, 6, .72), inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 0 20px rgba(0, 0, 0, .42);
+}
+.reader:not(.theme-dark) .book-spread::after {
+  width: 58px !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(60, 40, 18, .07) 18%, rgba(45, 28, 10, .22) 42%, rgba(30, 18, 6, .42) 50%, rgba(45, 28, 10, .22) 58%, rgba(60, 40, 18, .07) 82%, transparent 100%) !important;
+}
+.reader:not(.theme-dark) .book-spread .book-page {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(65% 48% at 0% 100%, rgba(170, 140, 92, .15), transparent 72%),
+    radial-gradient(65% 48% at 100% 100%, rgba(170, 140, 92, .13), transparent 72%),
+    linear-gradient(180deg, #fdf8ec 0%, #f8f0df 48%, #f2e7d2 100%) !important;
+  border: 1px solid #e0d2b7 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .78),
+    0 18px 32px -22px rgba(45, 28, 10, .5) !important;
+  padding: 62px 56px 66px !important;
+}
+.reader:not(.theme-dark) .book-spread .book-page-left {
+  border-radius: 8px 0 0 8px !important;
+  border-right: 0 !important;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    linear-gradient(270deg, rgba(110, 80, 40, .16) 0%, rgba(110, 80, 40, .05) 34px, transparent 90px),
+    linear-gradient(180deg, #fdf8ec 0%, #f8f0df 48%, #f2e7d2 100%) !important;
+}
+.reader:not(.theme-dark) .book-spread .book-page-right {
+  border-radius: 0 8px 8px 0 !important;
+  border-left: 0 !important;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    linear-gradient(90deg, rgba(110, 80, 40, .16) 0%, rgba(110, 80, 40, .05) 34px, transparent 90px),
+    linear-gradient(180deg, #fdf8ec 0%, #f8f0df 48%, #f2e7d2 100%) !important;
+}
+.reader:not(.theme-dark) .book-spread .book-page::before {
+  width: 58px !important;
+  background: linear-gradient(90deg, rgba(60, 40, 18, .22), rgba(60, 40, 18, .07) 46%, transparent 100%) !important;
+}
+.reader:not(.theme-dark) .book-spread .book-page-left::before {
+  left: auto; right: 0;
+  background: linear-gradient(270deg, rgba(60, 40, 18, .22), rgba(60, 40, 18, .07) 46%, transparent 100%) !important;
+}
+/* Printed text fades and bends slightly as it goes into the gutter */
+.reader:not(.theme-dark) .book-page-right .book-page-inner {
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .62) 12px, #000 40px);
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .62) 12px, #000 40px);
+}
+.reader:not(.theme-dark) .book-page-left .book-page-inner {
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .62) 12px, #000 40px);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .62) 12px, #000 40px);
+}
+/* Running heads like a printed novel */
+.reader .book-page-run {
+  font-family: var(--font-ui) !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  font-size: 10px !important;
+  letter-spacing: .2em !important;
+  text-transform: uppercase !important;
+  border-bottom: 0 !important;
+  opacity: .62;
+  color: #5b4a38;
+  top: 26px !important;
+  left: 56px !important;
+  right: 56px !important;
+}
+.reader.theme-dark .book-page-run { color: #a99c8c; }
+.reader .book-page-num {
+  font-family: var(--font-display) !important;
+  font-style: italic !important;
+  font-size: 12.5px !important;
+  letter-spacing: .1em !important;
+  color: #6b5944;
+  opacity: .8;
+}
+.reader.theme-dark .book-page-num { color: #8f8476; }
+
+@media (max-width: 900px) {
+  .reader:not(.theme-dark) .book-spread { filter: none; }
+  .reader:not(.theme-dark) .book-spread::before { display: none; }
+  .reader:not(.theme-dark) .book-spread::after { display: none; }
+  .reader:not(.theme-dark) .book-spread .book-page { padding: 52px 28px 56px !important; }
+  .reader:not(.theme-dark) .book-spread .book-page-left { border-radius: 10px 10px 0 0 !important; border-right: 1px solid #e0d2b7 !important; border-bottom: 0 !important; }
+  .reader:not(.theme-dark) .book-spread .book-page-right { border-radius: 0 0 10px 10px !important; }
+  .reader:not(.theme-dark) .book-page-right .book-page-inner,
+  .reader:not(.theme-dark) .book-page-left .book-page-inner { -webkit-mask-image: none; mask-image: none; }
+  .reader .book-page-run { left: 28px !important; right: 28px !important; top: 20px !important; }
+}
+
+/* 2. Phone Browse: keep the top books moving softly, without overlap */
+@keyframes phoneFloatSoft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (max-width: 600px) {
+  .browse-stage .stage-phone { animation: phoneFloatSoft 4.8s ease-in-out infinite !important; }
+  .browse-stage .stage-phone.phone-2 { animation-delay: -1.6s !important; }
+  .browse-stage .stage-phone.phone-3 { animation-delay: -3.1s !important; }
+}
+
+/* 3. Card meta stays on one line: keep "min read" with the time */
+.card-meta { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; gap: 4px !important; }
+.card-meta span { white-space: nowrap; }

@@ -546,7 +546,7 @@ function makeSystemPrompt(book, energy) {
     "Answer any question well: books, authors, literature, science, history, maths, advice and everyday topics.",
     "Think carefully, then give only the clear final answer.",
     "Be accurate. If you are not sure, say so plainly instead of guessing. Never invent quotes, book titles, authors or details.",
-    "When you suggest titles, only suggest real books that exist in the library (~59,000 titles). If a title may not be in the library, say so.",
+    "When you suggest titles, only suggest real books that exist in the library (~41,000 titles). If a title may not be in the library, say so.",
     "Keep answers short (2 to 5 sentences) unless the user asks for detail.",
     tone,
     "Do not claim you were trained on the user's data or that you learn from this chat; you cannot be retrained here.",
@@ -645,17 +645,16 @@ async function tryWorkersAI(env, systemPrompt, clean) {
 }
 
 const NO_KEY_PROVIDERS = [
-  { name: "kilo", url: "https://ai-gateway.kilo.ai/api/v1/chat/completions", model: "kilo-auto/free" },
+  { name: "pollinations", url: "https://text.pollinations.ai/openai", model: "openai" },
   { name: "apisfreellm", url: "https://api.apisfreellm.com/v1/chat/completions", model: "free-ai" },
-  { name: "ovh", url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", model: "gpt-oss-120b" },
-  { name: "grexlabs", url: "https://grexlabs.in/api/v1/chat/completions", model: "auto:free" }
+  { name: "ovh", url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", model: "gpt-oss-120b" }
 ];
 
 async function tryNoKeyProviders(systemPrompt, clean) {
   for (const p of NO_KEY_PROVIDERS) {
     try {
       const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 8000);
+      const timer = setTimeout(() => ac.abort(), 15000);
       const res = await fetch(p.url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

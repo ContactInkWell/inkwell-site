@@ -694,3 +694,7 @@
 ## Loop 153 (Dec 28) — seed: `bug-hunt-2`
 - Browse results-count wording fixed.
 - app.js v=452.
+
+## Loop 154 (Dec 28) — seed: `dark-romance-more`
+- Added 33 more gothic / sensation / dark titles with verified covers to the Dark Romance shelf (220 → 253 retag IDs; visible shelf 45 → ~77).
+- data-dark-romance.js v=4; synced to dist/ and freebuff-sites-build/.

@@ -356,3 +356,4 @@
 | 211 | Top books stopped moving on phone Browse | Fixed | Restored gentle float animation (phoneFloatSoft) without overlap. |
 | 212 | "min read" wrapped to a new line in small book cards | Fixed | `.card-meta` now stays on one line with ellipsis. |
 | 213 | Reader pages looked flat, not like a real book | Improved | Real paper styling: cream paper, book edges, deep gutter, text fade into spine, printed running heads, page numbers. |
+| 214 | Live check of accounts, friends, chat and AI | Verified | 3 fresh live accounts: 25/25 friend/chat API tests pass (request, accept, decline, unread, read, reply, non-friend block, unfriend). AI chat answered a real book question on the live site through the new free API fallback. Image 768x768 returns 200. |

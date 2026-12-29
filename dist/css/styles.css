@@ -13357,3 +13357,18 @@ body[data-site-theme="xmas"] .ai-chat-head {
 @media (max-width: 480px) {
   .browse-page .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; gap: 12px 8px !important; }
 }
+
+/* Browse top books on phones: no overlap, one row of three */
+@media (max-width: 600px) {
+  .browse-stage .stage-phones { height: 290px; width: 100%; max-width: 100%; margin: 0 auto; }
+  .browse-stage .stage-phone { width: 31% !important; left: auto !important; top: auto !important; --r: 0deg !important; --tx: 0px !important; --ty: 0px !important; animation: none !important; }
+  .browse-stage .stage-phone.phone-1 { left: 0 !important; top: 34px !important; }
+  .browse-stage .stage-phone.phone-2 { left: 34.5% !important; top: 0 !important; }
+  .browse-stage .stage-phone.phone-3 { left: 69% !important; top: 44px !important; }
+  .browse-stage .stage-book-cover { transform: rotateY(-8deg) rotateX(1deg); }
+  .browse-stage .stage-phone:hover .stage-book-cover,
+  .browse-stage .stage-phone:focus-visible .stage-book-cover { transform: rotateY(-14deg) rotateX(2deg); }
+  .browse-stage .phone-foot { padding-left: 0 !important; padding-right: 0 !important; }
+  .browse-stage .phone-foot strong { font-size: 10px !important; }
+  .browse-stage .phone-foot span { font-size: 9px !important; }
+}

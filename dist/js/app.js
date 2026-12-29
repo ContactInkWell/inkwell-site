@@ -1748,7 +1748,7 @@
     if (!window.__heroSets.length && heroPool.length) window.__heroSets.push(heroPool);
     if (typeof window.__heroIdx !== "number") window.__heroIdx = 0;
     if (window.__heroSets.length) window.__heroIdx = window.__heroIdx % window.__heroSets.length;
-    const heroCovers = window.__heroSets[window.__heroIdx] || [];
+    const heroCovers = (window.__heroSets && window.__heroSets.length ? (window.__heroSets[window.__heroIdx % window.__heroSets.length] || []) : []);
     // Cover-only strip: popular + interesting books.
     const coverPicks = [];
     const coverSeen = new Set();
@@ -1987,7 +1987,7 @@
       </div>
 
       <div class="results-bar">
-        <p class="results-count">${genrePending ? "Loading " + esc(genre) + " books… " : ""}${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total} total${extraLeft ? " · more books can be loaded" : ""})</span></p>
+        <p class="results-count">${genrePending ? "Loading " + esc(genre) + " books… " : ""}${q ? `Results for “<strong>${esc(q)}</strong>” — ` : ""}<strong>${list.length}</strong> ${list.length === 1 ? "story" : "stories"}${genre ? ` in <strong>${esc(genre)}</strong>` : ""}${status === "ongoing" ? " · ongoing only" : ""} <span class="muted">(of ${total} total${extraLeft ? " · showing loaded books" : ""})</span></p>
         <label class="sort-wrap">Sort by
           <select id="sort-select" aria-label="Sort stories">
             ${Object.keys(sortLabels).map((k) => `<option value="${k}" ${sort === k ? "selected" : ""}>${sortLabels[k]}</option>`).join("")}
@@ -6768,11 +6768,15 @@
               const cur = parseHash();
               if ((cur.parts[0] || "") === "browse" && (cur.params.get("genre") || "") === gp) { skipScrollReset = true; render(); }
             });
+          } else if (window.__catalogSessionDone && window.__catalogSessionDone()) {
+            // Catalog was loaded in this browser session. Do not download it again.
+            window.__deferredDone = true;
           } else if (window.__catalogInfo && window.__catalogInfo.extraTotal && window.__catalogInfo.extraLoaded < window.__catalogInfo.extraTotal) {
             // Fill the library in the background in small waves, then refresh Browse once.
             const loadRest = () => {
               const info = window.__catalogInfo;
               if (!info || info.extraLoaded >= info.extraTotal) {
+                window.__deferredDone = true;
                 const cur = parseHash();
                 if ((cur.parts[0] || "") === "browse") { skipScrollReset = true; render(); }
                 return;
@@ -7708,25 +7712,69 @@
   [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-PG2-" + n + ".js", key: "CATALOG_BOOKS_PG2_" + n }));
   [3, 6, 13, 14, 19, 23, 24, 32].forEach((n) => EXTRA_DATA.push({ src: "js/data-catalog-IA2-" + n + ".js", key: "CATALOG_BOOKS_IA2_" + n }));
   EXTRA_DATA.push({ src: "js/data-catalog-STK-1.js", key: "CATALOG_BOOKS_STK_1" });
-  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false };
+  window.__catalogInfo = { extraLoaded: 0, extraTotal: EXTRA_DATA.length, loading: false, loadedKeys: {} };
+  // Catalog batches load once per browser session and stay cached by the service worker.
+  const CATALOG_DONE_KEY = "inkwell:catalogLoaded:v1";
+  let __catalogSessionDone = false;
+  function markCatalogLoaded() {
+    const loaded = EXTRA_DATA.filter((i) => i.__loaded);
+    try {
+      sessionStorage.setItem(CATALOG_DONE_KEY, JSON.stringify({ total: EXTRA_DATA.length, keys: loaded.map((i) => i.key) }));
+    } catch (e) {}
+    window.__catalogInfo.extraLoaded = loaded.length;
+    if (loaded.length >= EXTRA_DATA.length) {
+      __catalogSessionDone = true;
+      window.__deferredDone = true;
+    }
+  }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CATALOG_DONE_KEY) || "null");
+    if (saved && saved.total === EXTRA_DATA.length && Array.isArray(saved.keys)) {
+      saved.keys.forEach((k) => {
+        const it = EXTRA_DATA.find((i) => i.key === k);
+        if (it) { it.__loaded = true; window.__catalogInfo.loadedKeys[k] = 1; }
+      });
+      const n = EXTRA_DATA.filter((i) => i.__loaded).length;
+      window.__catalogInfo.extraLoaded = n;
+      if (n >= EXTRA_DATA.length) {
+        __catalogSessionDone = true;
+        window.__deferredDone = true;
+      }
+    }
+  } catch (e) {}
+  if (__catalogSessionDone) window.__deferredDone = true;
+  window.__catalogSessionDone = () => __catalogSessionDone;
   window.__genrePending = function (g) { const l = __genreItems[g]; return !!(l && l.some((i) => !i.__loaded)); };
   function loadItems(items, onAllDone) {
     let left = items.length, finished = false;
-    if (!left) { if (onAllDone) onAllDone(); return; }
-    const one = () => {
+    const done = () => {
       if (--left > 0 || finished) return;
       finished = true;
-      window.__catalogInfo.extraLoaded = EXTRA_DATA.filter((i) => i.__loaded).length;
+      let n = 0;
+      EXTRA_DATA.forEach((i) => { if (i.__loaded) n++; });
+      window.__catalogInfo.extraLoaded = n;
+      markCatalogLoaded();
       if (onAllDone) onAllDone();
     };
+    if (!left) {
+      window.__catalogInfo.extraLoaded = EXTRA_DATA.filter((i) => i.__loaded).length;
+      markCatalogLoaded();
+      if (onAllDone) onAllDone();
+      return;
+    }
     items.forEach((item) => {
       item.__loaded = true;
-      if (Array.isArray(window[item.key])) { ingestStories(window[item.key]); one(); return; }
+      if (Array.isArray(window[item.key])) { ingestStories(window[item.key]); done(); return; }
       const sc = document.createElement("script");
       sc.src = item.src + "?v=" + ASSET_VERSION;
       sc.async = true;
-      sc.onload = () => { ingestStories(window[item.key]); one(); };
-      sc.onerror = () => { one(); };
+      sc.onload = () => {
+        ingestStories(window[item.key]);
+        window.__catalogInfo.loadedKeys[item.key] = 1;
+        markCatalogLoaded();
+        done();
+      };
+      sc.onerror = () => { item.__loaded = false; window.__catalogInfo.loadedKeys[item.key] = 0; done(); };
       document.head.appendChild(sc);
     });
   }

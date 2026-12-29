@@ -704,3 +704,8 @@
 - Remote covers from Project Gutenberg, Internet Archive and Open Library now pass the cover check.
 - Browse and genre result cards are smaller (150px desktop, 112px tablet, 96px phone).
 - app.js v=455, styles.css v=398.
+
+## Loop 156 (Dec 29) — seed: `catalog-once`
+- Catalog batches now load once per browser session and the loaded list is saved in sessionStorage. Reloading Browse in the same session does not download the 21 batches again; the service worker still caches the files.
+- Browse stage fix for phones: the three top books no longer overlap. They are one clean row of 3, no rotation or float animation, and no side scroll.
+- app.js v=457, styles.css v=399.
